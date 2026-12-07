@@ -1,0 +1,893 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"><title>SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高 | Joie's Blog</title><meta name="keywords" content="Agent,知识库,RAG,检索,SAG2"><meta name="author" content="Joie"><meta name="copyright" content="Joie"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f7f9fe"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-touch-fullscreen" content="yes"><meta name="apple-mobile-web-app-title" content="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"><meta name="application-name" content="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="#f7f9fe"><meta property="og:type" content="article"><meta property="og:title" content="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"><meta property="og:url" content="https://benedicttom.github.io/2026/12/07/SAG2/index.html"><meta property="og:site_name" content="Joie's Blog"><meta property="og:description" content="SAG2 用 SQLite 词法索引代替向量库、用决策模型代替建库期 LLM，把多跳检索的建库从 4.57 小时压到 2.36 秒，Recall@10 还涨了 3 个点。这篇文章把它拆开讲清楚。"><meta property="og:locale" content="en"><meta property="og:image" content="https://benedicttom.github.io/images/SAG2/cover.jpg"><meta property="article:author" content="Joie"><meta property="article:tag"><meta name="twitter:card" content="summary"><meta name="twitter:image" content="https://benedicttom.github.io/images/SAG2/cover.jpg"><meta name="description" content="SAG2 用 SQLite 词法索引代替向量库、用决策模型代替建库期 LLM，把多跳检索的建库从 4.57 小时压到 2.36 秒，Recall@10 还涨了 3 个点。这篇文章把它拆开讲清楚。"><link rel="shortcut icon" href="/favicon.ico"><link rel="canonical" href="https://benedicttom.github.io/2026/12/07/SAG2/"><link rel="preconnect" href="//cdn.cbd.int"/><meta name="google-site-verification" content="xxx"/><meta name="baidu-site-verification" content="code-xxx"/><meta name="msvalidate.01" content="xxx"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.cbd.int/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.cbd.int/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.cbd.int/@fancyapps/ui@5.0.28/dist/fancybox/fancybox.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/swiper/swiper.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  linkPageTop: undefined,
+  peoplecanvas: undefined,
+  postHeadAiDescription: {"enable":true,"gptName":"AnZhiYu","mode":"local","switchBtn":false,"btnLink":"https://afdian.net/item/886a79d4db6711eda42a52540025c377","randomNum":3,"basicWordCount":1000,"key":"xxxx","Referer":"https://xx.xx/"},
+  diytitle: {"enable":true,"leaveTitle":"Here","backTitle":"Welcome"},
+  LA51: undefined,
+  greetingBox: {"enable":true,"default":"晚上好👋","list":[{"greeting":"晚安😴","startTime":0,"endTime":5},{"greeting":"早上好鸭👋, 祝你一天好心情！","startTime":6,"endTime":9},{"greeting":"上午好👋, 状态很好，鼓励一下～","startTime":10,"endTime":10},{"greeting":"11点多啦, 在坚持一下就吃饭啦～","startTime":11,"endTime":11},{"greeting":"午安👋, 宝贝","startTime":12,"endTime":14},{"greeting":"🌈充实的一天辛苦啦！","startTime":14,"endTime":18},{"greeting":"19点喽, 奖励一顿丰盛的大餐吧🍔。","startTime":19,"endTime":19},{"greeting":"晚上好👋, 在属于自己的时间好好放松😌~","startTime":20,"endTime":24}]},
+  twikooEnvId: '',
+  commentBarrageConfig:undefined,
+  music_page_default: "nav_music",
+  root: '/',
+  preloader: {"source":3},
+  friends_vue_info: undefined,
+  navMusic: true,
+  mainTone: {"mode":"api","api":"https://img2color-go.vercel.app/api?img=","cover_change":true},
+  authorStatus: {"skills":["🤖️ 数码科技爱好者","🔍 分享与热心帮助","🏠 智能家居小能手","🔨 设计开发一条龙","🤝 专修交互与设计","🏃 脚踏实地行动派","🧱 团队小组发动机","💢 壮汉人狠话不多"]},
+  algolia: undefined,
+  localSearch: undefined,
+  translate: {"defaultEncoding":2,"translateDelay":0,"msgToTraditionalChinese":"繁","msgToSimplifiedChinese":"简","rightMenuMsgToTraditionalChinese":"转为繁体","rightMenuMsgToSimplifiedChinese":"转为简体"},
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":330},
+  copy: {
+    success: 'Copy successfully',
+    error: 'Copy error',
+    noSupport: 'The browser does not support'
+  },
+  relativeDate: {
+    homepage: false,
+    simplehomepage: true,
+    post: false
+  },
+  runtime: 'days',
+  date_suffix: {
+    just: 'Just',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: {"copy":true,"copyrightEbable":false,"limitCount":50,"languages":{"author":"Author: Joie","link":"Link: ","source":"Source: Joie's Blog","info":"Copyright is owned by the author. For commercial reprints, please contact the author for authorization. For non-commercial reprints, please indicate the source.","copySuccess":"Copy success, copy and reprint please mark the address of this article"}},
+  lightbox: 'fancybox',
+  Snackbar: {"chs_to_cht":"Traditional Chinese Activated Manually","cht_to_chs":"Simplified Chinese Activated Manually","day_to_night":"Dark Mode Activated Manually","night_to_day":"Light Mode Activated Manually","bgLight":"#425AEF","bgDark":"#1f1f1f","position":"top-center"},
+  source: {
+    justifiedGallery: {
+      js: 'https://cdn.cbd.int/flickr-justified-gallery@2.1.2/dist/fjGallery.min.js',
+      css: 'https://cdn.cbd.int/flickr-justified-gallery@2.1.2/dist/fjGallery.css'
+    }
+  },
+  isPhotoFigcaption: false,
+  islazyload: true,
+  isAnchor: false,
+  shortcutKey: undefined,
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  configTitle: 'Joie\'s Blog',
+  title: 'SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高',
+  postAI: '',
+  pageFillDescription: '0 先看三个数字, 1 多跳检索到底难在哪, 2 上一代 SAG 做对了什么, 3 SAG2 的三个决定, 3.1 索引退回词法：SQLite FTS5, 3.2 超边从事项—实体改成关键词—段落, 3.3 判断交给决策模型而不是生成式 LLM, 4 一次检索怎么跑, 4.1 拿论文里那道题走一遍, 4.2 为什么停在两轮, 5 结果, 6 钱和时间, 7 代价与边界, 8 它能怎么用, 9 三个判断, 10 想自己试, 参考资料, 相关阅读先看三个数字一个检索系统没有向量库没有知识图谱建库期一次模型都不调用索引就是一个文件建库的个段落用逐段抽取要小时万在同一批数据上重建三次中位数秒零模型调用作者算出的差距约倍召回三个多跳基准的全部第一比上一代高点比高点钱上建库题检索合计是这不是把做得更轻而是把检索里那部分智能从建库期搬到了查询期搬完之后很多原来不成立的用法成立了一个文件夹一个文件落地即可搜多跳检索到底难在哪单跳检索的问题是词对不对得上问题里有北京答案段落里有北京就够了多跳检索的问题是答案由两段话拼出来而第二段和问题一个字都不重合论文里反复用的例子的出生地属于哪个县第一跳要找到出生于这一段这段里有能捞到第二跳要找到位于洛杉矶县这一段这段里没有也没有出生地县这些问句里的词谁来把第二段捞上来三种老办法各有各的失效方式问题的出生地属于哪个县第一跳段落出生于第二跳段落属于洛杉矶县词面直接命中桥接词无词面重叠失效办法第二跳靠什么捞代价靠词重叠第二跳基本失效无向量检索语义相近才有效实体之间的桥接很弱建库要跑模型图显式建实体关系边能走出第二跳建库要逐段抽取贵慢难增量多跳检索的难点不在排得准在能不能把后面几跳找进候选池找不进池子排序再好也没用上一代做对了什么的思路是不建全局知识图谱也不把文档拆成实体关系实体的三元组它把每个当成一个语义完整的事项标出其中的实体形成一个一对多的超边三元组会把上下文拆碎出生于被拆成两条边之后出生地这个语境就丢了超边则把事项它的多个实体作为一个整体保留下来查询时把共享实体当在查询发生的那一刻拼出一个问题范围内的邻域所以叫证据始终是原文没有中间表示方向是对的结构从原文里来不要另造一份但它卡在工程上建库时仍要逐段调用抽取事项和实体段就是小时万语料一变就得重来这在小规模演示里看不出来落到用户的笔记和代码每天都在变就不成立了的三个决定保留的超边思想把另外两头全换掉索引换成词法索引抽取换成不抽取判断换成决策模型索引退回词法整个持久结构只有一个索引索引三个字段字段权重文本先归一化转小写分词再写进分词器是的模式改造过这类连写拉丁词保持为单个并用默认的做索引切块目标约字符最多同源相邻块至少重叠一个完整句子超长句子整句保留建库时写入索引语料统计以及从标题派生的名称别名除此之外什么都不写一次模型都不调代价很直接词法匹配不懂同义不懂语义收益同样直接索引建完即可搜语料改了增量写进去就行没有重建索引这个状态作者的桌面应用就是靠这一点成立的选一个文件夹文件不用搬走也不用上传等处理论文里给的企业规模数字个文档亿字符完成文件清点建库和完整性检查共分秒折合每百万字符约毫秒超边从事项实体改成关键词段落的超边是事项实体需要先判断什么是一个事项里面有哪些实体把它换成段落关键词一个关键词可以连多个段落一个段落包含多个关键词联系完全来自原文不需要任何模型形式化地设当词项的在段落的里连续出现时取这正是的所检验的东西于是每个段落定义一条超边整个语料就是段落词项超图关键在于这张图不落盘要用的和本身就是的邻接表隐式图所以建库除了索引语料统计标题别名之外不写任何边任何邻接表段落出生于段落属于洛杉矶县段落有万人口洛杉矶县沿同一个词走到下一段段落可以通过任何一个词到达但只激活那些在正文里真的出现过的词按句子统计多词人名整体算一次组成词不重复计这一步让从段落走到下一个段落变成了一个纯粹的图遍历问题给定一个词去找没访问过的段落判断交给决策模型而不是生成式每个候选段落的证据分是是决策模型直接输出一个概率不生成任何分析文字是本轮共享的上下文默认的决策模型是它不是一个小号而是一类新东西作者叫它模型维度生成式这类决策模型输出字符串要解析要校验可能幻觉预先定义的类型安全的结构化值不会出类型错误采样逐自回归一次并行给出全部输出计费输入百万输出约倍输入百万输出免费延迟端到端秒量级快两个数量级论文里的单价是每百万输入约为所用输入价的五分之一这就是表里成本差的来源但比便宜更重要的是判断的语义给决策模型的指令是答案链指令问的是这个候选本身是否提供了完整答案链中必要的一个事实包括中间的识别事实并且遵守实体身份和关系约束不是这段是否相关也不是这段是否讨论了这个话题这个区别在消融里很硬换成话题相关性指令明确允许没有答案事实只做指代消解掉点掉点都在显著性下成立原因很直白话题相关的段落会被当成种子从它激活出来的词把展开方向拉去背景知识而这些分数同时决定了最终排序一次检索怎么跑整个流程五个阶段最多三轮打分词法召回问题分词后取前证据打分决策模型逐条判断是否在答案链上词项激活从得分最高的前个未展开段落取词词项展开每个激活词沿索引找回没访问过的段落还能再展开一轮吗是最多两轮否进入最终重排最终重排老候选新候选一起重判输出前段第一步词法召回问题分词后最多取个不同用连成查询取前作为候选池其中前名在整个过程中受保护每一轮的池子里都有它们第二步证据打分对池子里每个候选调一次决策模型上下文在每一轮不同第一轮为空只凭问题判断第一轮展开后是累计的种子段落新候选的前名最后一轮是上一轮排名前名及其临时分数为什么上下文必须共享因为下一跳段落陈述的是关于中间实体的事实不是关于问题的事实只有已经找到的那段出生于能把属于洛杉矶县这个事实和问题连起来去掉共享上下文从掉到这是所有消融里最大的一项第三步词项激活从打分最高的前个尚未展开的段落种子里取词注意种子是按判断选的不是按排名选的一个被判定含答案链事实的种子它的词才通向下一跳排名只反映词重叠每个词有一个激活优先级取它在最强种子里的得分其中种子权重得分低的种子被压到之间激活权重是这个词在全库的是包含的那个句子里与问题共享的的之和的最大值翻译成人话这个词在好种子里出现得越多在全库越稀有所在句子越跟问题同频就越该被拿去找下一跳纯问题词没有新信息正文里根本没出现过的词直接排除取优先级最高的个词第四步词项展开对每个激活词沿找出所有未访问的段落注意每个词单独出一个列表然后按激活优先级轮流交错取因为下一跳可能只和种子共享一个桥接词它在那个词的列表里排得很高但在个词起来的大查询里会排在多词命中的段落后面交错取满个新候选保证每个激活词都能分到位置第五步最终重排最多两轮展开所以总共三次打分最后一轮会把之前打过分的老候选请回来重判最多个未出现在历史里的新面孔入池其余位置留给旧候选因为第一跳的段落当初被打分时第二跳还没检索出来现在有了后续证据它可能才显出价值排序规则证据分降序的倒数名次项是它第一次被召回的名次索引升序输出至多段预算因为受保护的段和累计种子每轮都要重判两轮展开分别打分段加上第一轮段一次查询最多次段落判断实测道题用了次拿论文里那道题走一遍用的是另一道题四个支持段落它恰好展示了词法检索的两种失败原始里排在十名之外排在名之外两道都进不了候选池决策模型只凭问题判断升进前十它确实含答案链上的一个事实从这个种子激活出来自那一段的词把没访问过的捞了回来最后一轮带着已检索的证据重判四个支持段落全部进前十注意第步的妙处和问题一个字都不重合但它和第一跳的段落共享桥接词不是问题里的词是证据里的词这就是为什么激活必须从被判定的种子出发而不是从问题扩写出发为什么停在两轮配置判断次数只打分不展开展开一轮展开两轮默认展开三轮展开四轮从轮到轮涨点从轮到轮涨点到第轮只剩点判断次数却从万涨到万候选预算同理时时时用万次判断换点默认值就是这条曲线的性价比拐点这一点很重要的性能不是靠跑更多堆出来的它的参数有一个明确的边际收益递减点作者把它停在了那结果三个基准各取道题段落级召回方法两件值得注意的事第一的其实不如它赢在后面的跳只高高换言之它没有把第一名排得更准而是把原本排在十名之外的证据捞进了前十对来说这是更有用的能力它读的是前几条结果里的全部内容不是只看第一条第二比更能说明问题衡量整条证据链是否都在前十上是更低只有多跳任务里缺一环就等于答不出来所以这个指标才是真正的能不能用逐阶段拆开看配置判断次数不加任何判断加决策模型不展开加两轮展开完整去掉共享上下文词法池换成同等预算的向量池激活全部种子词不做筛选最终重排只看新候选最反直觉的是倒数第三行把词法候选池换成稠密检索候选池自己的高了点最终结果却掉了点原因是后面的激活与展开全部建立在词法结构上词项就是图里的节点换成向量图就没了多跳也就没了所以用词法不是退而求其次是这套机制的前提钱和时间方法建库耗时建库每题检索耗时总成本题建库从小时到秒这就是倍的出处检索从每题秒到秒是十三分之一慢是因为它每题还要拿做实体匹配和图遍历的每个动作都是查询或一次决策模型调用而且可以并发默认并发企业规模上更能看出差别全量个文档亿字符建库分秒零模型调用文档达到基准论文报告的同口径基线是向量检索更关键的是随语料增长的行为语料翻倍的过程中相对的领先从点扩大到点而每题的模型成本几乎不变这就是建库零模型的复利成本跟问题数走不跟语料走代价与边界作者在论文的里写得很清楚我也认为这几条是最该被读者记住的一语料稳定时累计成本会反超按算上的累计成本大约在题时超过在题时超过道理很简单一次性建库贵的方法在语料不变问题很多的场景里最终更便宜的优势区间是语料常变或问题量有限二默认决策模型是闭源的托管服务的权重没有公开开源替代是有的它们能保持高于但推理效率还没优化过自己部署比调更费硬件三换成会掉得很明显在同一个流程里把决策模型换成重排模型只有是原因作者解释得不错打的是相关度它会让一条证据链里最弱的那一环掉出前十决策模型判的是是不是答案链的必要事实它保的是链的完整性这也是为什么论文用区分两类后端所有决策模型都在所有之上这张图能说清两类后端的差别重排模型每段单独打相关度证据证据证据掉出前十决策模型判这一段是不是答案链的一环证据证据证据留在前十重排模型给每一段单独打相关度链上最弱的一环往往是不含问题词只靠桥接词连过来的那一跳分数天然低于是掉出前十链就断了还过得去大幅下滑决策模型看的是这段是不是答案链的必要一环它给弱环的分数取决于链本身而不是这段话自己有多像问题四有些链根本捞不到的支持段落里与问题以及所有被激活的词都没有内容词重合在最后一跳从未进过候选池的四跳题里是因为那个段落不含任何被激活的词这是激活预算的边界不是排序的锅要救只能加预算代价是更多判断五中文效果未验证分词器是理论上吃中文但论文三个基准全是英文支持中文界面但那是工程实现不等于中文召回被评测过它能怎么用本地知识库写的星选一个文件夹对里面的文档笔记代码做搜索和问答能回到原文看依据安装包约约文件留在原目录不搬家作者说单次检索通常秒含端到端比论文里的秒慢的检索工具作者做了一个实验用替代作为可调用的工具相关任务的消耗减少约三分之二完成效果也更好这是作者自述没有公开数据但方向合理只有字面命中一次调用能带回多跳证据不用反复试错让一个把当工具调用上从提到本地跑也有更关键的是对照实验同样的同样的预算把工具换成或稠密检索分别掉和点也就是说增益来自工具本身的证据评分与词项展开不是多了一轮思考记忆作者预告在和上也是论文尚未发布先记着别当已验证的结论用三个判断第一检索的智能位置变了传统把智能花在建库期切块策略实体抽取建图把智能全挪到查询期含义有三条语料变化不再触发重建成本成本跟问题数线性可预测坏处是没人问就不花钱问得多就慢慢追上那些一次性建库的方法第二决策模型是一个新的组件类别它不是不产生向量不做相似度不是判相关而非是不是答案链上的一环也不是不生成文本不出类型错便宜两个数量级快两个数量级把它当用会掉个点这一层的选型值得单独对待第三多跳检索的正解是结构判断不是更大的图的图是隐式的免费的完全由原文决定的真正花钱的判断只在需要的地方发生一次查询至多次这条对做记忆的人同样适用先问清楚哪些结构可以从原文零成本得到剩下的再花钱想自己试最小配置也可以把决策后端换成的接口论文里它是更强的后端同样只按输入计费代码骨架就是入库检索两步示例出生在北京出生在哪里说明一下我没有的上面这段没有在本机跑过只按官方抄了接口形态想零成本先体验直接下更省事参考资料论文作者发布文发布新提速倍零向量纯文件上一代决策模型桌面应用复现代码包相关阅读不再每次去查而是把知识编译成一座维基另一种用结构换成本的路子把知识预先编译成页面而不是每次检索的记忆怎么做四份开源实现的拆解与取舍记忆的写入与检索的低成本多跳正好能补上记了很多找不出来这一环从人与人到与为什么把什么放进窗口是个信息保真问题检索质量直接决定这一步',
+  isPost: true,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: true,
+  postUpdate: '2026-12-07 20:00:00',
+  postMainColor: '',
+}</script><noscript><style type="text/css">
+  #nav {
+    opacity: 1
+  }
+  .justified-gallery img {
+    opacity: 1
+  }
+
+  #recent-posts time,
+  #post-meta time {
+    display: inline !important
+  }
+</style></noscript><script>(win=>{
+      win.saveToLocal = {
+        set: (key, value, ttl) => {
+          if (ttl === 0) return
+          const now = Date.now()
+          const expiry = now + ttl * 86400000
+          const item = {
+            value,
+            expiry
+          }
+          localStorage.setItem(key, JSON.stringify(item))
+        },
+      
+        get: key => {
+          const itemStr = localStorage.getItem(key)
+      
+          if (!itemStr) {
+            return undefined
+          }
+          const item = JSON.parse(itemStr)
+          const now = Date.now()
+      
+          if (now > item.expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return item.value
+        }
+      }
+    
+      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onerror = reject
+        script.onload = script.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          script.onload = script.onreadystatechange = null
+          resolve()
+        }
+
+        Object.keys(attr).forEach(key => {
+          script.setAttribute(key, attr[key])
+        })
+
+        document.head.appendChild(script)
+      })
+    
+      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onerror = reject
+        link.onload = link.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          link.onload = link.onreadystatechange = null
+          resolve()
+        }
+        document.head.appendChild(link)
+      })
+    
+      win.activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18171d')
+        }
+      }
+      win.activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f7f9fe')
+        }
+      }
+      const t = saveToLocal.get('theme')
+    
+          const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isLightMode = window.matchMedia('(prefers-color-scheme: light)').matches
+          const isNotSpecified = window.matchMedia('(prefers-color-scheme: no-preference)').matches
+          const hasNoSupport = !isDarkMode && !isLightMode && !isNotSpecified
+
+          if (t === undefined) {
+            if (isLightMode) activateLightMode()
+            else if (isDarkMode) activateDarkMode()
+            else if (isNotSpecified || hasNoSupport) {
+              const now = new Date()
+              const hour = now.getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addListener(e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else if (t === 'light') activateLightMode()
+          else activateDarkMode()
+        
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+    
+      const detectApple = () => {
+        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+          document.documentElement.classList.add('apple')
+        }
+      }
+      detectApple()
+    })(window)</script><meta name="generator" content="Hexo 7.3.0"></head><body data-type="anzhiyu"><div id="web_bg"></div><div id="an_music_bg"></div><div id="loading-box" onclick="document.getElementById(&quot;loading-box&quot;).classList.add(&quot;loaded&quot;)"><div class="loading-bg"><img class="loading-img nolazyload" alt="加载头像" src="/images/theme/loading-avatar.jpg"/><div class="loading-image-dot"></div></div></div><script>const preloader = {
+  endLoading: () => {
+    document.getElementById('loading-box').classList.add("loaded");
+  },
+  initLoading: () => {
+    document.getElementById('loading-box').classList.remove("loaded")
+  }
+}
+window.addEventListener('load',()=> { preloader.endLoading() })
+setTimeout(function(){preloader.endLoading();},10000)
+
+if (true) {
+  document.addEventListener('pjax:send', () => { preloader.initLoading() })
+  document.addEventListener('pjax:complete', () => { preloader.endLoading() })
+}</script><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.1.10/progress_bar/progress_bar.css"/><script async="async" src="https://cdn.cbd.int/pace-js@1.2.4/pace.min.js" data-pace-options="{ &quot;restartOnRequestAfter&quot;:false,&quot;eventLag&quot;:false}"></script><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><div id="nav-group"><span id="blog_name"><div class="back-home-button"><i class="anzhiyufont anzhiyu-icon-grip-vertical"></i><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">个人主页</div><div class="back-menu-list"><a class="back-menu-item" href="https://benedicttom.github.io/home/" title="个人主页"><img class="back-menu-item-icon" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/img/favicon.ico" alt="个人主页"/><span class="back-menu-item-text">个人主页</span></a></div></div></div></div><a id="site-name" href="/" accesskey="h"><div class="title">Joie's Blog</div><i class="anzhiyufont anzhiyu-icon-house-chimney"></i></a></span><div class="mask-name-container"><div id="name-container"><a id="page-name" href="javascript:anzhiyu.scrollToDest(0, 500)">PAGE_NAME</a></div></div><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 文章</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/archives/"><i class="anzhiyufont anzhiyu-icon-box-archive faa-tada" style="font-size: 0.9em;"></i><span> 隧道</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/categories/"><i class="anzhiyufont anzhiyu-icon-shapes faa-tada" style="font-size: 0.9em;"></i><span> 分类</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags faa-tada" style="font-size: 0.9em;"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 友链</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/link/"><i class="anzhiyufont anzhiyu-icon-link faa-tada" style="font-size: 0.9em;"></i><span> 友人帐</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/comments/"><i class="anzhiyufont anzhiyu-icon-envelope faa-tada" style="font-size: 0.9em;"></i><span> 留言板</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 我的</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/music/"><i class="anzhiyufont anzhiyu-icon-music faa-tada" style="font-size: 0.9em;"></i><span> 音乐馆</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/album/"><i class="anzhiyufont anzhiyu-icon-images faa-tada" style="font-size: 0.9em;"></i><span> 相册集</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 关于</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/about/"><i class="anzhiyufont anzhiyu-icon-paper-plane faa-tada" style="font-size: 0.9em;"></i><span> 关于本人</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/essay/"><i class="anzhiyufont anzhiyu-icon-lightbulb faa-tada" style="font-size: 0.9em;"></i><span> 闲言碎语</span></a></li><li><a class="site-page child faa-parent animated-hover" href="javascript:toRandomPost()"><i class="anzhiyufont anzhiyu-icon-shoe-prints1 faa-tada" style="font-size: 0.9em;"></i><span> 随便逛逛</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/equipment/"><i class="anzhiyufont anzhiyu-icon-dice-d20 faa-tada" style="font-size: 0.9em;"></i><span> 我的装备</span></a></li></ul></div></div></div><div id="nav-right"><div class="nav-button" id="randomPost_button"><a class="site-page" onclick="toRandomPost()" title="随机前往一个文章" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-dice"></i></a></div><input id="center-console" type="checkbox"/><label class="widget" for="center-console" title="中控台" onclick="anzhiyu.switchConsole();"><i class="left"></i><i class="widget center"></i><i class="widget right"></i></label><div id="console"><div class="console-card-group-reward"><ul class="reward-all console-card"><li class="reward-item"><a href="/images/theme/reward-wechat.png" target="_blank"><img class="post-qr-code-img" alt="微信" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/reward-wechat.png"/></a><div class="post-qr-code-desc">微信</div></li><li class="reward-item"><a href="/images/theme/reward-alipay.png" target="_blank"><img class="post-qr-code-img" alt="支付宝" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/reward-alipay.png"/></a><div class="post-qr-code-desc">支付宝</div></li></ul></div><div class="console-card-group"><div class="console-card-group-left"><div class="console-card" id="card-newest-comments"><div class="card-content"><div class="author-content-item-tips">互动</div><span class="author-content-item-title"> Newest Comments</span></div><div class="aside-list"><span>loading...</span></div></div></div><div class="console-card-group-right"><div class="console-card tags"><div class="card-content"><div class="author-content-item-tips">兴趣点</div><span class="author-content-item-title">寻找你感兴趣的领域</span><div class="card-tags"><div class="item-headline"></div><div class="card-tag-cloud"><a href="/tags/A2A/" style="font-size: 1.05rem;">A2A<sup>1</sup></a><a href="/tags/AI/" style="font-size: 1.05rem;">AI<sup>3</sup></a><a href="/tags/Agent/" style="font-size: 1.05rem;">Agent<sup>26</sup></a><a href="/tags/CI-CD/" style="font-size: 1.05rem;">CI/CD<sup>1</sup></a><a href="/tags/ClickHouse/" style="font-size: 1.05rem;">ClickHouse<sup>1</sup></a><a href="/tags/Codemode/" style="font-size: 1.05rem;">Codemode<sup>2</sup></a><a href="/tags/Context/" style="font-size: 1.05rem;">Context<sup>4</sup></a><a href="/tags/DSH/" style="font-size: 1.05rem;">DSH<sup>5</sup></a><a href="/tags/DeepSeek/" style="font-size: 1.05rem;">DeepSeek<sup>4</sup></a><a href="/tags/Durable/" style="font-size: 1.05rem;">Durable<sup>2</sup></a><a href="/tags/ElasticSearch/" style="font-size: 1.05rem;">ElasticSearch<sup>3</sup></a><a href="/tags/Java/" style="font-size: 1.05rem;">Java<sup>10</sup></a><a href="/tags/K8S/" style="font-size: 1.05rem;">K8S<sup>2</sup></a><a href="/tags/Karpathy/" style="font-size: 1.05rem;">Karpathy<sup>1</sup></a><a href="/tags/LLM/" style="font-size: 1.05rem;">LLM<sup>2</sup></a><a href="/tags/MCP/" style="font-size: 1.05rem;">MCP<sup>3</sup></a><a href="/tags/Memory/" style="font-size: 1.05rem;">Memory<sup>2</sup></a><a href="/tags/MongoDB/" style="font-size: 1.05rem;">MongoDB<sup>1</sup></a><a href="/tags/Mysql/" style="font-size: 1.05rem;">Mysql<sup>2</sup></a><a href="/tags/OLAP/" style="font-size: 1.05rem;">OLAP<sup>1</sup></a><a href="/tags/Pi/" style="font-size: 1.05rem;">Pi<sup>11</sup></a><a href="/tags/Protocol/" style="font-size: 1.05rem;">Protocol<sup>2</sup></a><a href="/tags/RAG/" style="font-size: 1.05rem;">RAG<sup>2</sup></a><a href="/tags/Sandbox/" style="font-size: 1.05rem;">Sandbox<sup>2</sup></a><a href="/tags/Spring-Cloud/" style="font-size: 1.05rem;">Spring Cloud<sup>5</sup></a><a href="/tags/agent-loop/" style="font-size: 1.05rem;">agent-loop<sup>1</sup></a><a href="/tags/pi-durable/" style="font-size: 1.05rem;">pi-durable<sup>2</sup></a><a href="/tags/sandbox/" style="font-size: 1.05rem;">sandbox<sup>1</sup></a><a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87%E5%B7%A5%E7%A8%8B/" style="font-size: 1.05rem;">上下文工程<sup>1</sup></a><a href="/tags/%E5%85%AB%E8%82%A1/" style="font-size: 1.05rem;">八股<sup>1</sup></a><a href="/tags/%E5%88%97%E5%BC%8F%E5%AD%98%E5%82%A8/" style="font-size: 1.05rem;">列式存储<sup>1</sup></a><a href="/tags/%E5%8D%8F%E4%BD%9C/" style="font-size: 1.05rem;">协作<sup>1</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 1.05rem;">数据库<sup>1</sup></a><a href="/tags/%E6%A0%91/" style="font-size: 1.05rem;">树<sup>1</sup></a><a href="/tags/%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97/" style="font-size: 1.05rem;">消息队列<sup>4</sup></a><a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 1.05rem;">源码解析<sup>4</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 1.05rem;">知识库<sup>3</sup></a><a href="/tags/%E7%BC%93%E5%AD%98/" style="font-size: 1.05rem;">缓存<sup>3</sup></a><a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 1.05rem;">记忆<sup>2</sup></a><a href="/tags/%E8%BF%90%E7%BB%B4/" style="font-size: 1.05rem;">运维<sup>1</sup></a></div></div><hr/></div></div><div class="console-card history"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-box-archiv"></i><span>文章</span></div><div class="card-archives"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-archive"></i><span>Archives</span><a class="card-more-btn" href="/archives/" title="More">
+    <i class="anzhiyufont anzhiyu-icon-angle-right"></i></a></div><ul class="card-archive-list"><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/12/"><span class="card-archive-list-date">December 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">1</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/11/"><span class="card-archive-list-date">November 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">20</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/10/"><span class="card-archive-list-date">October 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">3</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/05/"><span class="card-archive-list-date">May 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">1</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/04/"><span class="card-archive-list-date">April 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">82</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/03/"><span class="card-archive-list-date">March 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">2</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2025/12/"><span class="card-archive-list-date">December 2025</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">2</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2025/08/"><span class="card-archive-list-date">August 2025</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">3</span><span>篇</span></div></a></li></ul></div><hr/></div></div></div><div class="button-group"><div class="console-btn-item"><a class="darkmode_switchbutton" title="显示模式切换" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-moon"></i></a></div><div class="console-btn-item" id="consoleHideAside" onclick="anzhiyu.hideAsideBtn()" title="边栏显示控制"><a class="asideSwitch"><i class="anzhiyufont anzhiyu-icon-arrows-left-right"></i></a></div><div class="console-btn-item" id="consoleMusic" onclick="anzhiyu.musicToggle()" title="音乐开关"><a class="music-switch"><i class="anzhiyufont anzhiyu-icon-music"></i></a></div></div><div class="console-mask" onclick="anzhiyu.hideConsole()" href="javascript:void(0);"></div></div><div class="nav-button" id="nav-totop"><a class="totopbtn" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i><span id="percent" onclick="anzhiyu.scrollToDest(0,500)">0</span></a></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);" title="切换"><i class="anzhiyufont anzhiyu-icon-bars"></i></a></div></div></div></nav><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original">原创</a><span class="post-meta-categories"><span class="post-meta-separator"></span><i class="anzhiyufont anzhiyu-icon-inbox post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/" itemprop="url">知识库</a></span><span class="article-meta tags"><a class="article-meta__tags" href="/tags/Agent/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>Agent</span></a><a class="article-meta__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>知识库</span></a><a class="article-meta__tags" href="/tags/RAG/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>RAG</span></a><a class="article-meta__tags" href="/tags/%E6%A3%80%E7%B4%A2/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>检索</span></a><a class="article-meta__tags" href="/tags/SAG2/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>SAG2</span></a></span></div></div><h1 class="post-title" itemprop="name headline">SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="anzhiyufont anzhiyu-icon-calendar-days post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" itemprop="dateCreated datePublished" datetime="2026-12-07T12:00:00.000Z" title="Created 2026-12-07 20:00:00">2026-12-07</time><span class="post-meta-separator"></span><i class="anzhiyufont anzhiyu-icon-history post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" itemprop="dateCreated datePublished" datetime="2026-12-07T12:00:00.000Z" title="Updated 2026-12-07 20:00:00">2026-12-07</time></span></div><div class="meta-secondline"><span class="post-meta-separator">       </span><span class="post-meta-position" title="作者IP属地为北京"><i class="anzhiyufont anzhiyu-icon-location-dot"></i>北京</span></div></div></div><section class="main-hero-waves-area waves-area"><svg class="waves-svg" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto"><defs><path id="gentle-wave" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"></path></defs><g class="parallax"><use href="#gentle-wave" x="48" y="0"></use><use href="#gentle-wave" x="48" y="3"></use><use href="#gentle-wave" x="48" y="5"></use><use href="#gentle-wave" x="48" y="7"></use></g></svg></section><div id="post-top-cover"><img class="nolazyload" id="post-top-bg" src="/images/SAG2/cover.jpg"></div></header><main id="blog-container"><div class="layout" id="content-inner"><div id="post"><article class="post-content" id="article-container" itemscope itemtype="https://benedicttom.github.io/2026/12/07/SAG2/"><header><a class="post-meta-categories" href="/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/" itemprop="url">知识库</a><a href="/tags/Agent/" tabindex="-1" itemprop="url">Agent</a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" tabindex="-1" itemprop="url">知识库</a><a href="/tags/RAG/" tabindex="-1" itemprop="url">RAG</a><a href="/tags/%E6%A3%80%E7%B4%A2/" tabindex="-1" itemprop="url">检索</a><a href="/tags/SAG2/" tabindex="-1" itemprop="url">SAG2</a><h1 id="CrawlerTitle" itemprop="name headline">SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高</h1><span itemprop="author" itemscope itemtype="http://schema.org/Person">Joie</span><time itemprop="dateCreated datePublished" datetime="2026-12-07T12:00:00.000Z" title="Created 2026-12-07 20:00:00">2026-12-07</time><time itemprop="dateCreated datePublished" datetime="2026-12-07T12:00:00.000Z" title="Updated 2026-12-07 20:00:00">2026-12-07</time></header><h2 id="0-先看三个数字"><a href="#0-先看三个数字" class="headerlink" title="0 先看三个数字"></a>0 先看三个数字</h2><p>一个检索系统，没有向量库，没有知识图谱，建库期一次模型都不调用，索引就是一个 SQLite 文件。</p>
+<ul>
+<li><strong>建库</strong>：MuSiQue 的 11,656 个段落，SAG 用 LLM 逐段抽取要 4.57 小时、2,826 万 tokens；SAG2 在同一批数据上重建三次，中位数 <strong>2.36 秒</strong>，零模型调用。作者算出的差距约 7,000 倍。</li>
+<li><strong>召回</strong>：三个多跳基准的 Recall@10 全部第一。MuSiQue 86.62%，比上一代 SAG 高 3.25 点，比 HippoRAG 2 高 12.86 点。</li>
+<li><strong>钱</strong>：MuSiQue 上”建库 + 1,000 题检索”合计 $4.33，SAG 是 $14.85。</li>
+</ul>
+<p>这不是”把 RAG 做得更轻”，而是把检索里那部分”智能”从建库期搬到了查询期。搬完之后，很多原来不成立的用法成立了：一个文件夹、一个 SQLite 文件，落地即可搜。</p>
+<h2 id="1-多跳检索到底难在哪"><a href="#1-多跳检索到底难在哪" class="headerlink" title="1 多跳检索到底难在哪"></a>1 多跳检索到底难在哪</h2><p>单跳检索的问题是”词对不对得上”。问题里有”北京”，答案段落里有”北京”，BM25 就够了。</p>
+<p>多跳检索的问题是：<strong>答案由两段话拼出来，而第二段和问题一个字都不重合</strong>。</p>
+<p>论文里反复用的例子：<em>Erik Hort 的出生地属于哪个县？</em></p>
+<ul>
+<li>第一跳要找到”Erik Hort 出生于 Montebello”这一段。这段里有 Erik Hort，BM25 能捞到。</li>
+<li>第二跳要找到”Montebello 位于洛杉矶县”这一段。这段里没有 Erik Hort，也没有”出生地””县”这些问句里的词。</li>
+</ul>
+<p>谁来把第二段捞上来？三种老办法各有各的失效方式。</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart LR
+    Q[&quot;问题：Erik Hort 的出生地属于哪个县&quot;]
+    A[&quot;第一跳段落&lt;br&#x2F;&gt;Erik Hort 出生于 Montebello&quot;]
+    B[&quot;第二跳段落&lt;br&#x2F;&gt;Montebello 属于洛杉矶县&quot;]
+    Q --&gt;|&quot;词面直接命中&quot;| A
+    A --&gt;|&quot;桥接词：Montebello&quot;| B
+    Q -.-&gt;|&quot;无词面重叠，BM25 失效&quot;| B
+  </pre></div>
+
+<table>
+<thead>
+<tr>
+<th>办法</th>
+<th>第二跳靠什么捞</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BM25</td>
+<td>靠词重叠，第二跳基本失效</td>
+<td>无</td>
+</tr>
+<tr>
+<td>向量检索</td>
+<td>语义相近才有效，实体之间的桥接很弱</td>
+<td>建库要跑 embedding 模型</td>
+</tr>
+<tr>
+<td>图 RAG &#x2F; GraphRAG</td>
+<td>显式建实体关系边，能走出第二跳</td>
+<td>建库要 LLM 逐段抽取，贵、慢、难增量</td>
+</tr>
+</tbody></table>
+<p>多跳检索的难点不在”排得准”，在”<strong>能不能把后面几跳找进候选池</strong>“。找不进池子，排序再好也没用。</p>
+<h2 id="2-上一代-SAG-做对了什么"><a href="#2-上一代-SAG-做对了什么" class="headerlink" title="2 上一代 SAG 做对了什么"></a>2 上一代 SAG 做对了什么</h2><p>SAG（2026）的思路是：不建全局知识图谱，也不把文档拆成”实体—关系—实体”的三元组。</p>
+<p>它把每个 chunk 当成一个语义完整的<strong>事项</strong>，标出其中的实体，形成一个<strong>一对多的超边</strong>（latent hyperedge）。三元组会把上下文拆碎，”Erik Hort 出生于 Montebello”被拆成两条边之后，”出生地”这个语境就丢了；超边则把”事项 + 它的多个实体”作为一个整体保留下来。</p>
+<p>查询时，SAG 把共享实体当 join key，在查询发生的那一刻拼出一个”问题范围内的邻域”——所以叫 <em>query-time dynamic hyperedges</em>。证据始终是原文 chunk，没有中间表示。</p>
+<p>方向是对的：<strong>结构从原文里来，不要另造一份</strong>。但它卡在工程上——建库时仍要逐段调用 LLM 抽取事项和实体。11,656 段就是 4.57 小时、2,826 万 tokens。语料一变就得重来，这在小规模演示里看不出来，落到”用户的笔记和代码每天都在变”就不成立了。</p>
+<h2 id="3-SAG2-的三个决定"><a href="#3-SAG2-的三个决定" class="headerlink" title="3 SAG2 的三个决定"></a>3 SAG2 的三个决定</h2><p>SAG2 保留 SAG 的”超边”思想，把另外两头全换掉：索引换成词法索引，抽取换成”不抽取”，判断换成决策模型。</p>
+<h3 id="3-1-索引退回词法：SQLite-FTS5"><a href="#3-1-索引退回词法：SQLite-FTS5" class="headerlink" title="3.1 索引退回词法：SQLite FTS5"></a>3.1 索引退回词法：SQLite FTS5</h3><p>整个持久结构只有一个 SQLite FTS5 索引：</p>
+<ul>
+<li>索引 title &#x2F; heading &#x2F; body 三个字段，BM25 字段权重 2 : 2 : 1；</li>
+<li>文本先 NFKC 归一化、转小写、分词，再写进 FTS5；分词器是 jieba 的 search 模式（改造过：<code>half-ounce</code>、<code>A.H.G.</code> 这类连写拉丁词保持为单个 token），并用 FTS5 默认的 unicode61 做索引；</li>
+<li>切块目标约 1,000 字符、最多 1,200，同源相邻块至少重叠一个完整句子，超长句子整句保留；</li>
+<li>建库时写入索引、语料统计、以及从标题派生的名称别名——<strong>除此之外什么都不写，一次模型都不调</strong>。</li>
+</ul>
+<p>代价很直接：词法匹配不懂同义、不懂语义。收益同样直接：索引建完即可搜，语料改了增量写进去就行，没有”重建索引”这个状态。作者的桌面应用 SAG Wiki 就是靠这一点成立的——选一个文件夹，文件不用搬走，也不用上传等处理。</p>
+<p>论文里给的企业规模数字：511,959 个文档、24.65 亿字符，完成文件清点、建库和完整性检查共 8 分 32 秒，折合每百万字符约 200 毫秒。</p>
+<h3 id="3-2-超边从”事项—实体”改成”关键词—段落”"><a href="#3-2-超边从”事项—实体”改成”关键词—段落”" class="headerlink" title="3.2 超边从”事项—实体”改成”关键词—段落”"></a>3.2 超边从”事项—实体”改成”关键词—段落”</h3><p>SAG 的超边是”事项 → 实体”，需要 LLM 先判断什么是一个事项、里面有哪些实体。SAG2 把它换成”<strong>段落 → 关键词</strong>“：一个关键词可以连多个段落，一个段落包含多个关键词，联系完全来自原文，不需要任何模型。</p>
+<p>形式化地：设 $M(d,t) \in {0,1}$，当词项 $t$ 的 token 在段落 $d$ 的 title &#x2F; heading &#x2F; body 里连续出现时取 1——这正是 FTS5 的 phrase query 所检验的东西。于是每个段落定义一条超边 $e(d)&#x3D;{t : M(d,t)&#x3D;1}$，整个语料就是段落—词项超图 $\mathcal{G}&#x3D;(\mathcal{V},{e(d)})$。</p>
+<p>关键在于：<strong>这张图不落盘</strong>。BM25 要用的 postings 和 token positions 本身就是 $M$ 的邻接表（隐式图），所以建库除了 FTS5 索引、语料统计、标题别名之外，不写任何边、任何邻接表。</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart LR
+    P1[&quot;段落 A&lt;br&#x2F;&gt;Erik Hort 出生于 Montebello&quot;]
+    P2[&quot;段落 B&lt;br&#x2F;&gt;Montebello 属于洛杉矶县&quot;]
+    P3[&quot;段落 C&lt;br&#x2F;&gt;Montebello 有 6 万人口&quot;]
+    T1((&quot;erik hort&quot;))
+    T2((&quot;montebello&quot;))
+    T3((&quot;洛杉矶县&quot;))
+    P1 --&gt; T1
+    P1 --&gt; T2
+    P2 --&gt; T2
+    P2 --&gt; T3
+    P3 --&gt; T2
+    T2 -.-&gt;|&quot;沿同一个词走到下一段&quot;| P2
+  </pre></div>
+
+<p>段落可以通过任何一个词到达，但只<strong>激活</strong>那些在正文里真的出现过的词（$tf(t,d)&gt;0$，按句子统计；多词人名整体算一次，组成词不重复计）。这一步让”从段落走到下一个段落”变成了一个纯粹的图遍历问题：给定一个词，去找没访问过的段落。</p>
+<h3 id="3-3-判断交给决策模型，而不是生成式-LLM"><a href="#3-3-判断交给决策模型，而不是生成式-LLM" class="headerlink" title="3.3 判断交给决策模型，而不是生成式 LLM"></a>3.3 判断交给决策模型，而不是生成式 LLM</h3><p>每个候选段落的证据分是</p>
+<p>$$s_r(d) &#x3D; \mathrm{DM}(q, d, E_r) \in [0,1]$$</p>
+<p>$\mathrm{DM}$ 是决策模型，直接输出一个概率，不生成任何分析文字。$E_r$ 是本轮共享的上下文。</p>
+<p>默认的决策模型是 <strong>Jev</strong>（TypeSafe AI）。它不是一个小号 LLM，而是一类新东西——作者叫它 System One 模型：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>生成式 LLM</th>
+<th>Jev 这类决策模型</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>输出</td>
+<td>字符串，要解析、要校验，可能幻觉</td>
+<td>预先定义的、类型安全的结构化值，不会出类型错误</td>
+</tr>
+<tr>
+<td>采样</td>
+<td>逐 token 自回归</td>
+<td>一次并行给出全部输出</td>
+</tr>
+<tr>
+<td>计费</td>
+<td>输入 $0.20–10 &#x2F; 百万 token，输出约 5 倍</td>
+<td>输入 $0.042 &#x2F; 百万 token，输出免费</td>
+</tr>
+<tr>
+<td>延迟</td>
+<td>端到端 3–329 秒量级</td>
+<td>快两个数量级</td>
+</tr>
+</tbody></table>
+<p>论文里 Jev 的单价是每百万输入 token $0.042，约为 SAG 所用 LLM 输入价的五分之一——这就是表 4 里成本差的来源。</p>
+<p>但比便宜更重要的是<strong>判断的语义</strong>。SAG2 给决策模型的指令是”答案链”指令：问的是<em>这个候选本身是否提供了完整答案链中必要的一个事实（包括中间的识别事实），并且遵守实体身份和关系约束</em>。不是”这段是否相关”，也不是”这段是否讨论了这个话题”。</p>
+<p>这个区别在消融里很硬：换成话题相关性指令（明确允许”没有答案事实”，只做指代消解），R@10 掉 1.75 点、AE@10 掉 3.00 点，都在 95% 显著性下成立。原因很直白：话题相关的段落会被当成种子，从它激活出来的词把展开方向拉去背景知识，而这些分数同时决定了最终排序。</p>
+<h2 id="4-一次检索怎么跑"><a href="#4-一次检索怎么跑" class="headerlink" title="4 一次检索怎么跑"></a>4 一次检索怎么跑</h2><p>整个流程五个阶段，最多三轮打分。</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart TD
+    A[&quot;词法召回：问题分词后取 BM25 前 100&quot;] --&gt; B[&quot;证据打分：决策模型逐条判断是否在答案链上&quot;]
+    B --&gt; C[&quot;词项激活：从得分最高的前 10 个未展开段落取词&quot;]
+    C --&gt; D[&quot;词项展开：每个激活词沿索引找回没访问过的段落&quot;]
+    D --&gt; E{&quot;还能再展开一轮吗&quot;}
+    E --&gt;|&quot;是，最多两轮&quot;| B
+    E --&gt;|&quot;否，进入最终重排&quot;| F[&quot;最终重排：老候选 + 新候选一起重判&quot;]
+    F --&gt; G[&quot;输出前 100 段&quot;]
+  </pre></div>
+
+<p><strong>第一步，词法召回。</strong> 问题分词后，最多取 80 个不同 token，用 OR 连成 FTS5 查询，取前 $B&#x3D;100$ 作为候选池 $C_0$。其中前 $F&#x3D;5$ 名在整个过程中受保护——每一轮的池子里都有它们。</p>
+<p><strong>第二步，证据打分。</strong> 对池子里每个候选调一次决策模型。上下文 $E_r$ 在每一轮不同：</p>
+<ul>
+<li>第一轮为空，只凭问题判断；</li>
+<li>第一轮展开后，是”累计的种子段落 + 新候选的前 10 名”；</li>
+<li>最后一轮，是上一轮排名前 10 名及其临时分数。</li>
+</ul>
+<p><strong>为什么上下文必须共享？</strong> 因为下一跳段落陈述的是关于<strong>中间实体</strong>的事实，不是关于问题的事实。只有已经找到的那段（”出生于 Montebello”）能把”Montebello 属于洛杉矶县”这个事实和问题连起来。去掉共享上下文，R@10 从 86.62 掉到 76.25——这是所有消融里最大的一项。</p>
+<p><strong>第三步，词项激活。</strong> 从打分最高的前 $K&#x3D;10$ 个<strong>尚未展开</strong>的段落（种子）里取词。注意种子是按判断选的，不是按 BM25 排名选的：一个被判定”含答案链事实”的种子，它的词才通向下一跳；BM25 排名只反映词重叠。</p>
+<p>每个词有一个激活优先级，取它在最强种子里的得分：</p>
+<p>$$a_r(t) &#x3D; \max_{d \in S_r} w_r(d),\phi_q(t,d)$$</p>
+<p>其中种子权重 $w_r(d)&#x3D;0.5+0.5\cdot s_r(d)&#x2F;\max_{d’}s_r(d’)$（得分低的种子被压到 0.5–1 之间），激活权重</p>
+<p>$$\phi_q(t,d)&#x3D;(1+\ln tf(t,d))\cdot I(t)\cdot(1+g_q(t,d))$$</p>
+<p>$I(t)$ 是这个词在全库的 IDF，$g_q(t,d)$ 是”包含 $t$ 的那个句子里，与问题共享的 token 的 IDF 之和”的最大值。</p>
+<p>翻译成人话：<strong>这个词在好种子里出现得越多、在全库越稀有、所在句子越跟问题同频，就越该被拿去找下一跳</strong>。纯问题词（没有新信息）、正文里根本没出现过的词，直接排除。取优先级最高的 $L&#x3D;20$ 个词。</p>
+<p><strong>第四步，词项展开。</strong> 对每个激活词，沿 $M$ 找出所有未访问的段落。注意：每个词单独出一个列表，然后按激活优先级<strong>轮流交错</strong>取——因为下一跳可能只和种子共享一个桥接词，它在那个词的列表里排得很高，但在”20 个词 OR 起来”的大查询里会排在多词命中的段落后面。交错取满 $B&#x3D;100$ 个新候选，保证每个激活词都能分到位置。</p>
+<p><strong>第五步，最终重排。</strong> 最多两轮展开（$H&#x3D;2$），所以总共三次打分。最后一轮会把之前打过分的老候选请回来重判：最多 20 个”未出现在历史里”的新面孔入池，其余位置留给旧候选。因为第一跳的段落当初被打分时，第二跳还没检索出来；现在有了后续证据，它可能才显出价值。</p>
+<p>排序规则：证据分降序 → $1&#x2F;(60+\rho(d))$（RRF 的倒数名次项，$\rho$ 是它第一次被召回的名次）→ 索引 id 升序。输出至多 100 段。</p>
+<p><strong>预算</strong>：因为受保护的 5 段和累计种子每轮都要重判，两轮展开分别打分 115、125 段，加上第一轮 100 段，一次查询最多 <strong>340 次段落判断</strong>。实测 1,000 道 MuSiQue 题用了 331,325 次。</p>
+<h3 id="4-1-拿论文里那道题走一遍"><a href="#4-1-拿论文里那道题走一遍" class="headerlink" title="4.1 拿论文里那道题走一遍"></a>4.1 拿论文里那道题走一遍</h3><p>Figure 2 用的是另一道 MuSiQue 题，四个支持段落。它恰好展示了词法检索的两种失败：</p>
+<ol>
+<li>原始 BM25 里，<code>History of Saudi Arabia</code> 排在十名之外，<code>Geography of Saudi Arabia</code> 排在 100 名之外——两道都进不了候选池。</li>
+<li>决策模型只凭问题判断，<code>History of Saudi Arabia</code> 升进前十（它确实含答案链上的一个事实）。</li>
+<li>从这个种子激活出 <code>persian gulf</code>（来自 <code>Battle of Qurah</code> 那一段的词）。</li>
+<li><code>persian gulf</code> 把没访问过的 <code>Geography of Saudi Arabia</code> 捞了回来。</li>
+<li>最后一轮带着已检索的证据重判，四个支持段落全部进前十。</li>
+</ol>
+<p>注意第 4 步的妙处：<code>Geography of Saudi Arabia</code> 和问题一个字都不重合，但它和第一跳的段落共享 <code>persian gulf</code>。<strong>桥接词不是问题里的词，是证据里的词</strong>——这就是为什么”激活”必须从被判定的种子出发，而不是从问题扩写出发。</p>
+<h3 id="4-2-为什么停在两轮"><a href="#4-2-为什么停在两轮" class="headerlink" title="4.2 为什么停在两轮"></a>4.2 为什么停在两轮</h3><table>
+<thead>
+<tr>
+<th>配置</th>
+<th>R@10</th>
+<th>AE@10</th>
+<th>判断次数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>只打分、不展开（H&#x3D;0）</td>
+<td>67.93</td>
+<td>36.00</td>
+<td>99,925</td>
+</tr>
+<tr>
+<td>展开一轮（H&#x3D;1）</td>
+<td>83.36</td>
+<td>63.10</td>
+<td>211,081</td>
+</tr>
+<tr>
+<td>展开两轮（H&#x3D;2，默认）</td>
+<td>86.62</td>
+<td>69.50</td>
+<td>331,325</td>
+</tr>
+<tr>
+<td>展开三轮（H&#x3D;3）</td>
+<td>87.59</td>
+<td>—</td>
+<td>458,622</td>
+</tr>
+<tr>
+<td>展开四轮（H&#x3D;4）</td>
+<td>87.66</td>
+<td>—</td>
+<td>597,452</td>
+</tr>
+</tbody></table>
+<p>从 1 轮到 2 轮，涨 3.26 点；从 2 轮到 3 轮，涨 0.97 点；到第 4 轮只剩 0.07 点，判断次数却从 33 万涨到 60 万。候选预算 $B$ 同理：$B&#x3D;20$ 时 79.17，$B&#x3D;50$ 时 84.96，$B&#x3D;150$ 时 87.33——用 47 万次判断换 0.7 点。</p>
+<p>默认值 $B&#x3D;100, K&#x3D;10, L&#x3D;20, H&#x3D;2$ 就是这条曲线的性价比拐点。这一点很重要：SAG2 的性能不是靠”跑更多”堆出来的，它的参数有一个明确的边际收益递减点，作者把它停在了那。</p>
+<h2 id="5-结果"><a href="#5-结果" class="headerlink" title="5 结果"></a>5 结果</h2><p>三个基准各取 1,000 道题，段落级召回：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>MuSiQue R@5 &#x2F; R@10</th>
+<th>2Wiki R@5 &#x2F; R@10</th>
+<th>HotpotQA R@5 &#x2F; R@10</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BM25</td>
+<td>47.66 &#x2F; 54.50</td>
+<td>67.08 &#x2F; 71.58</td>
+<td>74.45 &#x2F; 86.95</td>
+</tr>
+<tr>
+<td>BGE-Large-EN-v1.5</td>
+<td>56.32 &#x2F; 64.08</td>
+<td>69.83 &#x2F; 73.75</td>
+<td>89.20 &#x2F; 93.35</td>
+</tr>
+<tr>
+<td>NV-Embed-v2</td>
+<td>68.84 &#x2F; 77.27</td>
+<td>77.00 &#x2F; 80.75</td>
+<td>95.25 &#x2F; 97.70</td>
+</tr>
+<tr>
+<td>HippoRAG 2</td>
+<td>65.13 &#x2F; 73.76</td>
+<td>90.35 &#x2F; 93.40</td>
+<td>94.35 &#x2F; 97.15</td>
+</tr>
+<tr>
+<td>SAG</td>
+<td>80.36 &#x2F; 83.37</td>
+<td>93.34 &#x2F; 93.57</td>
+<td>96.50 &#x2F; 97.70</td>
+</tr>
+<tr>
+<td><strong>SAG2</strong></td>
+<td><strong>80.68 &#x2F; 86.62</strong></td>
+<td><strong>97.35 &#x2F; 97.43</strong></td>
+<td><strong>98.45 &#x2F; 99.00</strong></td>
+</tr>
+</tbody></table>
+<p>两件值得注意的事。</p>
+<p><strong>第一，SAG2 的 R@1 其实不如 SAG</strong>（34.30 vs 36.82）。它赢在后面的跳：R@5 只高 0.32，R@10 高 3.25。换言之，它没有把第一名排得更准，而是把原本排在十名之外的证据捞进了前十。对 Agent 来说这是更有用的能力——它读的是前几条结果里的全部内容，不是只看第一条。</p>
+<p><strong>第二，AE@10 比 R@10 更能说明问题。</strong> AE@10（AllEvidence@10）衡量”整条证据链是否都在前十”：MuSiQue 上 SAG2 是 69.50，SAG 更低，BM25 只有 17.50。多跳任务里，缺一环就等于答不出来，所以这个指标才是真正的”能不能用”。</p>
+<p>逐阶段拆开看（Table 3，MuSiQue）：</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>R@10</th>
+<th>AE@10</th>
+<th>判断次数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BM25，不加任何判断</td>
+<td>54.50</td>
+<td>17.50</td>
+<td>0</td>
+</tr>
+<tr>
+<td>加决策模型，不展开</td>
+<td>67.93</td>
+<td>36.00</td>
+<td>99,925</td>
+</tr>
+<tr>
+<td>加两轮展开（完整 SAG2）</td>
+<td>86.62</td>
+<td>69.50</td>
+<td>331,325</td>
+</tr>
+<tr>
+<td>去掉共享上下文</td>
+<td>76.25</td>
+<td>52.20</td>
+<td>330,990</td>
+</tr>
+<tr>
+<td>词法池换成同等预算的向量池</td>
+<td>69.82</td>
+<td>39.60</td>
+<td>329,194</td>
+</tr>
+<tr>
+<td>激活全部种子词，不做筛选</td>
+<td>85.30</td>
+<td>66.20</td>
+<td>334,036</td>
+</tr>
+<tr>
+<td>最终重排只看新候选</td>
+<td>84.95</td>
+<td>66.60</td>
+<td>230,684</td>
+</tr>
+</tbody></table>
+<p>最反直觉的是倒数第三行：<strong>把词法候选池换成 BGE 稠密检索，候选池自己的 R@10 高了 9.55 点，最终结果却掉了 16.8 点</strong>。原因是后面的激活与展开全部建立在词法结构上——词项就是图里的节点。换成向量，图就没了，多跳也就没了。所以 SAG2 用词法不是”退而求其次”，是这套机制的前提。</p>
+<h2 id="6-钱和时间"><a href="#6-钱和时间" class="headerlink" title="6 钱和时间"></a>6 钱和时间</h2><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>建库耗时</th>
+<th>建库 tokens</th>
+<th>每题检索耗时</th>
+<th>总成本（$，1,000 题）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GraphRAG</td>
+<td>10.15 h</td>
+<td>125.12 M</td>
+<td>0.23 s</td>
+<td>50.55</td>
+</tr>
+<tr>
+<td>LightRAG</td>
+<td>25.94 h</td>
+<td>103.14 M</td>
+<td>11.97 s</td>
+<td>41.77</td>
+</tr>
+<tr>
+<td>HyperGraphRAG</td>
+<td>16.21 h</td>
+<td>216.11 M</td>
+<td>4.45 s</td>
+<td>61.46</td>
+</tr>
+<tr>
+<td>HippoRAG 2</td>
+<td>2.30 h</td>
+<td>15.93 M</td>
+<td>0.66 s</td>
+<td>7.94</td>
+</tr>
+<tr>
+<td>SAG</td>
+<td>4.57 h</td>
+<td>28.26 M</td>
+<td>18.67 s</td>
+<td>14.85</td>
+</tr>
+<tr>
+<td><strong>SAG2</strong></td>
+<td><strong>2.36 s</strong></td>
+<td><strong>0</strong></td>
+<td><strong>1.47 s</strong></td>
+<td><strong>4.33</strong></td>
+</tr>
+</tbody></table>
+<p>建库从 4.57 小时到 2.36 秒，这就是”7,000 倍”的出处；检索从每题 18.67 秒到 1.47 秒，是十三分之一。SAG 慢是因为它每题还要拿 LLM 做实体匹配和图遍历；SAG2 的每个动作都是”FTS5 查询”或”一次决策模型调用”，而且可以并发（默认 10 并发）。</p>
+<p>企业规模上更能看出差别：EnterpriseRAG-Bench 全量 511,959 个文档、24.65 亿字符，SAG2 建库 8 分 32 秒、零模型调用，文档 Recall@10 达到 81.12%。基准论文报告的同口径基线是 BM25 68.4%、向量检索 46.0%、Bash Agent 55.8%。更关键的是随语料增长的行为：语料翻 447.5 倍的过程中，SAG2 相对 BM25 的 Recall@5 领先从 7.28 点扩大到 14.76 点，而<strong>每题的模型成本几乎不变</strong>。</p>
+<p>这就是”建库零模型”的复利：成本跟问题数走，不跟语料走。</p>
+<h2 id="7-代价与边界"><a href="#7-代价与边界" class="headerlink" title="7 代价与边界"></a>7 代价与边界</h2><p>作者在论文的 Limitations 里写得很清楚，我也认为这几条是最该被读者记住的。</p>
+<p><strong>一，语料稳定时，累计成本会反超。</strong> 按 list price 算，MuSiQue 上 SAG2 的累计成本大约在 1,976 题时超过 HippoRAG 2，在 10,216 题时超过 SAG。道理很简单：一次性建库贵的方法，在”语料不变、问题很多”的场景里最终更便宜。SAG2 的优势区间是”语料常变”或”问题量有限”。</p>
+<p><strong>二，默认决策模型是闭源的托管服务。</strong> Jev 的权重没有公开。开源替代是有的（elephant-1 9B、KnowLine-35B-A3B），它们能保持 SAG2 高于 SAG，但推理效率还没优化过，自己部署比调 API 更费硬件。</p>
+<p><strong>三，换成 reranker 会掉得很明显。</strong> 在同一个 SAG2 流程里把决策模型换成重排模型：<code>jina-reranker-v3.5</code> 只有 72.13 R@10（Jev 是 86.62），<code>Qwen3-Reranker-8B</code> 81.27。原因作者解释得不错：reranker 打的是”相关度”，它会让一条证据链里最弱的那一环掉出前十；决策模型判的是”是不是答案链的必要事实”，它保的是链的完整性。这也是为什么论文用 AE@10 区分两类后端——所有决策模型都在所有 reranker 之上。</p>
+<p>这张图能说清两类后端的差别：</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart TB
+    subgraph R1[&quot;重排模型：每段单独打相关度&quot;]
+        direction LR
+        A1[&quot;证据 1&lt;br&#x2F;&gt;0.94&quot;] --&gt; A2[&quot;证据 2&lt;br&#x2F;&gt;0.79&quot;]
+        A2 --&gt; A3[&quot;证据 3&lt;br&#x2F;&gt;0.42，掉出前十&quot;]
+    end
+    subgraph R2[&quot;决策模型：判这一段是不是答案链的一环&quot;]
+        direction LR
+        B1[&quot;证据 1&lt;br&#x2F;&gt;0.91&quot;] --&gt; B2[&quot;证据 2&lt;br&#x2F;&gt;0.88&quot;]
+        B2 --&gt; B3[&quot;证据 3&lt;br&#x2F;&gt;0.86，留在前十&quot;]
+    end
+  </pre></div>
+
+<p>重排模型给每一段单独打”相关度”，链上最弱的一环（往往是不含问题词、只靠桥接词连过来的那一跳）分数天然低，于是掉出前十，链就断了——R@10 还过得去，AE@10 大幅下滑。决策模型看的是”这段是不是答案链的必要一环”，它给弱环的分数取决于链本身，而不是这段话自己有多像问题。</p>
+<p><strong>四，有些链根本捞不到。</strong> MuSiQue 的支持段落里，1.9% 与问题、以及所有被激活的词都没有内容词重合。在”最后一跳从未进过候选池”的四跳题里，88.1% 是因为那个段落不含任何被激活的词——这是<strong>激活预算</strong>的边界，不是排序的锅。要救只能加预算，代价是更多判断。</p>
+<p><strong>五，中文效果未验证。</strong> 分词器是 jieba，理论上吃中文，但论文三个基准全是英文。SAG Wiki 支持中文界面，但那是工程实现，不等于中文召回被评测过。</p>
+<h2 id="8-它能怎么用"><a href="#8-它能怎么用" class="headerlink" title="8 它能怎么用"></a>8 它能怎么用</h2><p><strong>本地知识库。</strong> SAG Wiki（Rust 写的，MIT，GitHub 1.8k 星）：选一个文件夹，对里面的文档、笔记、代码做搜索和问答，能回到原文看依据。安装包 Windows 约 9.5 MB、macOS 约 12.5 MB，文件留在原目录不搬家。作者说单次检索通常 1–3 秒（含端到端 IO，比论文里的 1.47 秒慢）。</p>
+<p><strong>Agent 的检索工具。</strong> 作者做了一个实验：用 SAG2 替代 <code>grep</code> 作为 Agent 可调用的工具，相关任务的 token 消耗减少约三分之二，完成效果也更好。这是作者自述、没有公开数据，但方向合理——<code>grep</code> 只有字面命中，SAG2 一次调用能带回多跳证据，Agent 不用反复试错。</p>
+<p><strong>Agentic SAG2。</strong> 让一个 LLM 把 SAG2 当工具调用：MuSiQue 上 R@10 从 86.62 提到 95.39（gpt-6.1-sol），本地跑 Qwen3.6-35B-A3B 也有 91.62。更关键的是对照实验：同样的 agent、同样的预算，把工具换成 BM25 或 BGE 稠密检索，R@10 分别掉 7.77 和 7.42 点。也就是说，增益来自工具本身的证据评分与词项展开，不是”多了一轮思考”。</p>
+<p><strong>记忆。</strong> 作者预告在 LOCOMO 和 LongMemEval 上也是 SOTA，论文尚未发布——先记着，别当已验证的结论用。</p>
+<h2 id="9-三个判断"><a href="#9-三个判断" class="headerlink" title="9 三个判断"></a>9 三个判断</h2><p><strong>第一，检索的”智能”位置变了。</strong> 传统 RAG 把智能花在建库期：切块策略、实体抽取、建图、embedding。SAG2 把智能全挪到查询期。含义有三条：语料变化不再触发重建成本；成本跟问题数线性，可预测；坏处是”没人问就不花钱，问得多就慢慢追上那些一次性建库的方法”。</p>
+<p><strong>第二，决策模型是一个新的组件类别。</strong> 它不是 embedding（不产生向量，不做相似度），不是 reranker（判”相关”而非”是不是答案链上的一环”），也不是 LLM（不生成文本、不出类型错、便宜两个数量级、快两个数量级）。把它当 reranker 用，会掉 14 个点。这一层的选型值得单独对待。</p>
+<p><strong>第三，多跳检索的正解是”结构 + 判断”，不是”更大的图”。</strong> SAG2 的图是隐式的、免费的、完全由原文决定的；真正花钱的判断只在需要的地方发生，一次查询至多 340 次。这条对做 Agent 记忆的人同样适用：先问清楚哪些结构可以从原文零成本得到，剩下的再花钱。</p>
+<h2 id="10-想自己试"><a href="#10-想自己试" class="headerlink" title="10 想自己试"></a>10 想自己试</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pip install zleap-sag2</span><br></pre></td></tr></table></figure>
+
+<p>最小配置（<code>.env</code>）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">SAG_RELATIONAL_PROVIDER=sqlite</span><br><span class="line">SAG_DATA_DIR=./.zleap</span><br><span class="line">DECISION_ENDPOINT=https://api.typesafe.ai/v1/systemone</span><br><span class="line">DECISION_MODEL=jev-latest</span><br><span class="line">DECISION_API_KEY=your-key</span><br></pre></td></tr></table></figure>
+
+<p>也可以把决策后端换成 Liquid AI 的 <code>d1-ultra</code>（接口 <code>https://api.liquid.ai/decisions/v1/systemone</code>）——论文里它是更强的后端，R@10 89.72、AE@10 76.20，同样只按输入计费。</p>
+<p>代码骨架就是”入库 → 检索”两步：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> asyncio</span><br><span class="line"><span class="keyword">from</span> zleap.sag2 <span class="keyword">import</span> DataEngine, EngineConfig, TextSource, SourceDescriptor, SearchScope, SearchRequest</span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">main</span>():</span><br><span class="line">    config = EngineConfig.from_env(<span class="string">&quot;.env&quot;</span>)</span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">with</span> DataEngine(config, data_source_id=<span class="string">&quot;demo&quot;</span>) <span class="keyword">as</span> engine:</span><br><span class="line">        <span class="keyword">await</span> engine.ingest(TextSource(</span><br><span class="line">            text=<span class="string">&quot;# 示例\nAlice 出生在北京。&quot;</span>,</span><br><span class="line">            descriptor=SourceDescriptor(data_source_id=<span class="string">&quot;demo&quot;</span>, source_id=<span class="string">&quot;alice&quot;</span>, source_type=<span class="string">&quot;text&quot;</span>),</span><br><span class="line">        ))</span><br><span class="line">        result = <span class="keyword">await</span> engine.search(SearchRequest(query=<span class="string">&quot;Alice 出生在哪里？&quot;</span>, scope=SearchScope(data_source_ids=(<span class="string">&quot;demo&quot;</span>,))))</span><br><span class="line">        <span class="keyword">for</span> hit <span class="keyword">in</span> result.chunks:</span><br><span class="line">            <span class="built_in">print</span>(hit.score, hit.content)</span><br><span class="line"></span><br><span class="line">asyncio.run(main())</span><br></pre></td></tr></table></figure>
+
+<p>说明一下：我没有 Jev 的 API key，上面这段没有在本机跑过，只按官方 README 抄了接口形态。想零成本先体验，直接下 SAG Wiki 更省事。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>论文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2610.22588">SAG2: Embedding-Free Multi-Hop Retrieval with BM25 and Decision Models</a>（Yuchao Wu, XingCheng Liang, Guanxian Li）</li>
+<li>作者发布文：<a target="_blank" rel="noopener" href="https://zhuanlan.zhihu.com/p/2099152091512161707">SAG2 发布：新 SOTA，提速 7000 倍，零向量，纯文件</a></li>
+<li>上一代：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2606.15971">SAG: SQL-Retrieval Augmented Generation with Query-Time Dynamic Hyperedges</a></li>
+<li>决策模型：<a target="_blank" rel="noopener" href="https://typesafe.ai/blog/introducing-system-one-models-and-jev">Introducing System One Models &amp; Jev</a></li>
+<li>桌面应用：<a target="_blank" rel="noopener" href="https://github.com/Zleap-AI/SAG-Wiki">Zleap-AI&#x2F;SAG-Wiki</a></li>
+<li>复现代码：<a target="_blank" rel="noopener" href="https://github.com/Zleap-AI/SAG-Benchmark">Zleap-AI&#x2F;SAG-Benchmark</a></li>
+<li>Python 包：<a target="_blank" rel="noopener" href="https://pypi.org/project/zleap-sag2/">zleap-sag2</a></li>
+</ul>
+<h2 id="相关阅读"><a href="#相关阅读" class="headerlink" title="相关阅读"></a>相关阅读</h2><ul>
+<li><a href="/2026/11/09/LLM-Wiki/">LLM Wiki：不再每次去查，而是把知识编译成一座维基</a>——另一种”用结构换成本”的路子：把知识预先编译成页面，而不是每次检索。</li>
+<li><a href="/2026/11/11/Agent%E8%AE%B0%E5%BF%86/">Agent 的记忆怎么做：四份开源实现的拆解与取舍</a>——记忆的写入与检索，SAG2 的低成本多跳正好能补上”记了很多、找不出来”这一环。</li>
+<li><a href="/2026/11/18/Context-%E4%BB%8E%E4%BA%BA%E5%88%B0Agent/">Context：从人与人到 Agent 与 Agent</a>——为什么”把什么放进窗口”是个信息保真问题，检索质量直接决定这一步。</li>
+</ul>
+</article><div class="post-copyright"><div class="copyright-cc-box"><i class="anzhiyufont anzhiyu-icon-copyright"></i></div><div class="post-copyright__author_box"><a class="post-copyright__author_img" href="/" title="头像"><img class="post-copyright__author_img_back" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" title="头像" alt="头像"><img class="post-copyright__author_img_front" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" title="头像" alt="头像"></a><div class="post-copyright__author_name">Joie</div><div class="post-copyright__author_desc"></div></div><div class="post-copyright__post__info"><a class="post-copyright__original" title="该文章为原创文章，注意版权协议" href="https://benedicttom.github.io/2026/12/07/SAG2/">原创</a><a class="post-copyright-title"><span onclick="rm.copyPageUrl('https://benedicttom.github.io/2026/12/07/SAG2/')">SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高</span></a></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div class="rewardLeftButton"></div><div class="shareRight"><div class="share-link mobile"><div class="share-qrcode"><div class="share-button" title="使用手机访问这篇文章"><i class="anzhiyufont anzhiyu-icon-qrcode"></i></div><div class="share-main"><div class="share-main-all"><div id="qrcode" title="https://benedicttom.github.io/2026/12/07/SAG2/"></div><div class="reward-dec">使用手机访问这篇文章</div></div></div></div></div><div class="share-link weibo"><a class="share-button" target="_blank" href="https://service.weibo.com/share/share.php?title=SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高&amp;url=https://benedicttom.github.io/2026/12/07/SAG2/&amp;pic=/images/SAG2/cover.jpg" rel="external nofollow noreferrer noopener"><i class="anzhiyufont anzhiyu-icon-weibo"></i></a></div><script>function copyCurrentPageUrl() {
+  var currentPageUrl = window.location.href;
+  var input = document.createElement("input");
+  input.setAttribute("value", currentPageUrl);
+  document.body.appendChild(input);
+  input.select();
+  input.setSelectionRange(0, 99999);
+  document.execCommand("copy");
+  document.body.removeChild(input);
+}</script><div class="share-link copyurl"><div class="share-button" id="post-share-url" title="复制链接" onclick="copyCurrentPageUrl()"><i class="anzhiyufont anzhiyu-icon-link"></i></div></div></div></div></div><div class="post-copyright__notice"><span class="post-copyright-info">All articles in this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless stating additionally.</span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__box"><div class="post-meta__box__tag-list"><a class="post-meta__box__tags" href="/tags/Agent/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>Agent<span class="tagsPageCount">26</span></a><a class="post-meta__box__tags" href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>知识库<span class="tagsPageCount">3</span></a><a class="post-meta__box__tags" href="/tags/RAG/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>RAG<span class="tagsPageCount">2</span></a><a class="post-meta__box__tags" href="/tags/%E6%A3%80%E7%B4%A2/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>检索<span class="tagsPageCount">1</span></a><a class="post-meta__box__tags" href="/tags/SAG2/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>SAG2<span class="tagsPageCount">1</span></a></div></div></div><div class="post_share"><div class="social-share" data-image="/images/SAG2/cover.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.cbd.int/butterfly-extsrc@1.1.3/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"/><script src="https://cdn.cbd.int/butterfly-extsrc@1.1.3/sharejs/dist/js/social-share.min.js" defer="defer"></script></div></div><nav class="pagination-post" id="pagination"><div class="prev-post pull-full"><a href="/2026/11/20/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F%E9%AA%A8%E6%9E%B6%E5%A4%8D%E7%9B%98/"><img class="prev-cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F/cover.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="pagination-info"><div class="label">Previous Post</div><div class="prev_info">从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底</div></div></a></div></nav><div class="relatedPosts"><div class="headline"><i class="anzhiyufont anzhiyu-icon-thumbs-up fa-fw" style="font-size: 1.5rem; margin-right: 4px"></i><span>Related Articles</span></div><div class="relatedPosts-list"><div><a href="/2026/11/09/LLM-Wiki/" title="LLM Wiki：不再每次去查，而是把知识编译成一座维基"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/LLM-Wiki/cover.png" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-11-09</div><div class="title">LLM Wiki：不再每次去查，而是把知识编译成一座维基</div></div></a></div><div><a href="/2026/11/11/Agent%E8%AE%B0%E5%BF%86/" title="Agent 的记忆怎么做：四份开源实现的拆解与取舍"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/Agent%E8%AE%B0%E5%BF%86/cover.jpg" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-11-11</div><div class="title">Agent 的记忆怎么做：四份开源实现的拆解与取舍</div></div></a></div><div><a href="/2026/05/11/A2A-Agent%E9%97%B4%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/" title="A2A 协议：让 AI Agent 学会&quot;对话&quot;的通信标准"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/A2A-Agent%E9%97%B4%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/cover.png" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-05-11</div><div class="title">A2A 协议：让 AI Agent 学会&quot;对话&quot;的通信标准</div></div></a></div><div><a href="/2026/04/25/Agent-Harness-%E5%85%AD%E7%BB%B4%E8%A7%A3%E6%9E%84/" title="Agent Harness 六维解构：Prompt、Context、Skills、Orchestration、Tools 与 Memory"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/Agent-Harness-%E5%85%AD%E7%BB%B4%E8%A7%A3%E6%9E%84/cover.png" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-04-25</div><div class="title">Agent Harness 六维解构：Prompt、Context、Skills、Orchestration、Tools 与 Memory</div></div></a></div><div><a href="/2026/04/25/AI_MCP/" title="FunctionCall、Agent、Mcp"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/AI_MCP/cover.webp" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-04-25</div><div class="title">FunctionCall、Agent、Mcp</div></div></a></div><div><a href="/2026/04/28/Agent-Sandbox-%E5%AE%89%E5%85%A8%E6%89%A7%E8%A1%8C%E7%8E%AF%E5%A2%83/" title="Agent Sandbox：为什么 AI Agent 需要一个安全的执行环境"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/Agent-Sandbox-%E5%AE%89%E5%85%A8%E6%89%A7%E8%A1%8C%E7%8E%AF%E5%A2%83/cover.png" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-04-28</div><div class="title">Agent Sandbox：为什么 AI Agent 需要一个安全的执行环境</div></div></a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="author-info__sayhi" id="author-info__sayhi" onclick="anzhiyu.changeSayHelloText()"></div><div class="author-info-avatar"><img class="avatar-img" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__description"><div style="line-height:1.38;margin:0.6rem 0;text-align:justify;color:rgba(255, 255, 255, 0.8);">这有关于<b style="color:#fff">产品、设计、开发</b>相关的问题和看法，还有<b style="color:#fff">文章翻译</b>和<b style="color:#fff">分享</b>。</div><div style="line-height:1.38;margin:0.6rem 0;text-align:justify;color:rgba(255, 255, 255, 0.8);">相信你可以在这里找到对你有用的<b style="color:#fff">知识</b>和<b style="color:#fff">教程</b>。</div></div><div class="author-info__bottom-group"><a class="author-info__bottom-group-left" href="/"><h1 class="author-info__name">Joie</h1><div class="author-info__desc"></div></a><div class="card-info-social-icons is-center"><a class="social-icon faa-parent animated-hover" href="https://github.com/BenedictTom" target="_blank" title="Github"><i class="anzhiyufont anzhiyu-icon-github"></i></a><a class="social-icon faa-parent animated-hover" href="https://space.bilibili.com/372204786" target="_blank" title="BiliBili"><i class="anzhiyufont anzhiyu-icon-bilibili"></i></a></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-bars"></i><span>Catalog</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#0-%E5%85%88%E7%9C%8B%E4%B8%89%E4%B8%AA%E6%95%B0%E5%AD%97"><span class="toc-number">1.</span> <span class="toc-text">0 先看三个数字</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%A4%9A%E8%B7%B3%E6%A3%80%E7%B4%A2%E5%88%B0%E5%BA%95%E9%9A%BE%E5%9C%A8%E5%93%AA"><span class="toc-number">2.</span> <span class="toc-text">1 多跳检索到底难在哪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%8A%E4%B8%80%E4%BB%A3-SAG-%E5%81%9A%E5%AF%B9%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-number">3.</span> <span class="toc-text">2 上一代 SAG 做对了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-SAG2-%E7%9A%84%E4%B8%89%E4%B8%AA%E5%86%B3%E5%AE%9A"><span class="toc-number">4.</span> <span class="toc-text">3 SAG2 的三个决定</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E7%B4%A2%E5%BC%95%E9%80%80%E5%9B%9E%E8%AF%8D%E6%B3%95%EF%BC%9ASQLite-FTS5"><span class="toc-number">4.1.</span> <span class="toc-text">3.1 索引退回词法：SQLite FTS5</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E8%B6%85%E8%BE%B9%E4%BB%8E%E2%80%9D%E4%BA%8B%E9%A1%B9%E2%80%94%E5%AE%9E%E4%BD%93%E2%80%9D%E6%94%B9%E6%88%90%E2%80%9D%E5%85%B3%E9%94%AE%E8%AF%8D%E2%80%94%E6%AE%B5%E8%90%BD%E2%80%9D"><span class="toc-number">4.2.</span> <span class="toc-text">3.2 超边从”事项—实体”改成”关键词—段落”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E5%88%A4%E6%96%AD%E4%BA%A4%E7%BB%99%E5%86%B3%E7%AD%96%E6%A8%A1%E5%9E%8B%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF%E7%94%9F%E6%88%90%E5%BC%8F-LLM"><span class="toc-number">4.3.</span> <span class="toc-text">3.3 判断交给决策模型，而不是生成式 LLM</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%80%E6%AC%A1%E6%A3%80%E7%B4%A2%E6%80%8E%E4%B9%88%E8%B7%91"><span class="toc-number">5.</span> <span class="toc-text">4 一次检索怎么跑</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E6%8B%BF%E8%AE%BA%E6%96%87%E9%87%8C%E9%82%A3%E9%81%93%E9%A2%98%E8%B5%B0%E4%B8%80%E9%81%8D"><span class="toc-number">5.1.</span> <span class="toc-text">4.1 拿论文里那道题走一遍</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%81%9C%E5%9C%A8%E4%B8%A4%E8%BD%AE"><span class="toc-number">5.2.</span> <span class="toc-text">4.2 为什么停在两轮</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%BB%93%E6%9E%9C"><span class="toc-number">6.</span> <span class="toc-text">5 结果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%92%B1%E5%92%8C%E6%97%B6%E9%97%B4"><span class="toc-number">7.</span> <span class="toc-text">6 钱和时间</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%BB%A3%E4%BB%B7%E4%B8%8E%E8%BE%B9%E7%95%8C"><span class="toc-number">8.</span> <span class="toc-text">7 代价与边界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%AE%83%E8%83%BD%E6%80%8E%E4%B9%88%E7%94%A8"><span class="toc-number">9.</span> <span class="toc-text">8 它能怎么用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E4%B8%89%E4%B8%AA%E5%88%A4%E6%96%AD"><span class="toc-number">10.</span> <span class="toc-text">9 三个判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%83%B3%E8%87%AA%E5%B7%B1%E8%AF%95"><span class="toc-number">11.</span> <span class="toc-text">10 想自己试</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">12.</span> <span class="toc-text">参考资料</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%B8%E5%85%B3%E9%98%85%E8%AF%BB"><span class="toc-number">13.</span> <span class="toc-text">相关阅读</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-history"></i><span>Recent Post</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/07/SAG2/" title="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/SAG2/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"/></a><div class="content"><a class="title" href="/2026/12/07/SAG2/" title="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高">SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高</a><time datetime="2026-12-07T12:00:00.000Z" title="Created 2026-12-07 20:00:00">2026-12-07</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F%E9%AA%A8%E6%9E%B6%E5%A4%8D%E7%9B%98/" title="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底"/></a><div class="content"><a class="title" href="/2026/11/20/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F%E9%AA%A8%E6%9E%B6%E5%A4%8D%E7%9B%98/" title="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底">从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底</a><time datetime="2026-11-20T14:00:00.000Z" title="Created 2026-11-20 22:00:00">2026-11-20</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/ClickHouse/" title="ClickHouse 入门：一个分析型数据库为什么长这样"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/ClickHouse%E5%85%A5%E9%97%A8/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="ClickHouse 入门：一个分析型数据库为什么长这样"/></a><div class="content"><a class="title" href="/2026/11/20/ClickHouse/" title="ClickHouse 入门：一个分析型数据库为什么长这样">ClickHouse 入门：一个分析型数据库为什么长这样</a><time datetime="2026-11-20T12:00:00.000Z" title="Created 2026-11-20 20:00:00">2026-11-20</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/18/Context-%E4%BB%8E%E4%BA%BA%E5%88%B0Agent/" title="Context：从人与人到 Agent 与 Agent"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/Context-%E4%BB%8E%E4%BA%BA%E5%88%B0Agent/cover.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Context：从人与人到 Agent 与 Agent"/></a><div class="content"><a class="title" href="/2026/11/18/Context-%E4%BB%8E%E4%BA%BA%E5%88%B0Agent/" title="Context：从人与人到 Agent 与 Agent">Context：从人与人到 Agent 与 Agent</a><time datetime="2026-11-18T10:00:00.000Z" title="Created 2026-11-18 18:00:00">2026-11-18</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/11/DSH-%E8%AE%B0%E5%BF%86%E6%8F%92%E4%BB%B6%E8%AE%BE%E8%AE%A1/" title="一个装在本机上的记忆插件：L0–L3 抽取、遗忘与冲突裁决"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/DSH-%E8%AE%B0%E5%BF%86%E6%8F%92%E4%BB%B6%E8%AE%BE%E8%AE%A1/flow.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="一个装在本机上的记忆插件：L0–L3 抽取、遗忘与冲突裁决"/></a><div class="content"><a class="title" href="/2026/11/11/DSH-%E8%AE%B0%E5%BF%86%E6%8F%92%E4%BB%B6%E8%AE%BE%E8%AE%A1/" title="一个装在本机上的记忆插件：L0–L3 抽取、遗忘与冲突裁决">一个装在本机上的记忆插件：L0–L3 抽取、遗忘与冲突裁决</a><time datetime="2026-11-11T13:00:00.000Z" title="Created 2026-11-11 21:00:00">2026-11-11</time></div></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div id="workboard"><div id="runtimeTextTip"></div></div><p id="ghbdages"><a class="github-badge" target="_blank" href="https://hexo.io/" style="margin-inline:5px" data-title="博客框架为Hexo_v5.4.0" title="博客框架为Hexo_v5.4.0"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/badge-hexo.svg" alt="博客框架为Hexo_v5.4.0"/></a><a class="github-badge" target="_blank" href="https://blog.anheyu.com/" style="margin-inline:5px" data-title="本站使用AnZhiYu主题" title="本站使用AnZhiYu主题"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/badge-theme.svg" alt="本站使用AnZhiYu主题"/></a></p></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div id="footer-bar-tips"><div class="copyright">&copy;2025 - 2026 By <a class="footer-bar-link" href="/" title="Joie" target="_blank">Joie</a></div></div><div id="footer-type-tips"></div><div class="js-pjax"><script>function subtitleType () {
+  fetch('https://v1.hitokoto.cn')
+    .then(response => response.json())
+    .then(data => {
+      if (true) {
+        const from = '出自 ' + data.from
+        const sub = []
+        sub.unshift(data.hitokoto, from)
+        window.typed = new Typed('#footer-type-tips', {
+          strings: sub,
+          startDelay: 300,
+          typeSpeed: 150,
+          loop: true,
+          backSpeed: 50,
+        })
+      } else {
+        document.getElementById('footer-type-tips').innerHTML = data.hitokoto
+      }
+    })
+}
+
+if (true) {
+  if (typeof Typed === 'function') {
+    subtitleType()
+  } else {
+    getScript('https://cdn.cbd.int/typed.js@2.1.0/dist/typed.umd.js').then(subtitleType)
+  }
+} else {
+  subtitleType()
+}
+</script></div></div><div class="footer-bar-right"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/anzhiyu-c/hexo-theme-anzhiyu" title="主题">主题</a></div></div></div></footer></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="sidebar-site-data site-data is-center"><a href="/archives/" title="archive"><div class="headline">Articles</div><div class="length-num">126</div></a><a href="/tags/" title="tag"><div class="headline">Tags</div><div class="length-num">86</div></a><a href="/categories/" title="category"><div class="headline">Categories</div><div class="length-num">35</div></a></div><span class="sidebar-menu-item-title">Function</span><div class="sidebar-menu-item"><a class="darkmode_switchbutton menu-child" href="javascript:void(0);" title="Display Mode"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i><span>Display Mode</span></a></div><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">个人主页</div><div class="back-menu-list"><a class="back-menu-item" href="https://benedicttom.github.io/home/" title="个人主页"><img class="back-menu-item-icon" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/img/favicon.ico" alt="个人主页"/><span class="back-menu-item-text">个人主页</span></a></div></div></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 文章</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/archives/"><i class="anzhiyufont anzhiyu-icon-box-archive faa-tada" style="font-size: 0.9em;"></i><span> 隧道</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/categories/"><i class="anzhiyufont anzhiyu-icon-shapes faa-tada" style="font-size: 0.9em;"></i><span> 分类</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags faa-tada" style="font-size: 0.9em;"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 友链</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/link/"><i class="anzhiyufont anzhiyu-icon-link faa-tada" style="font-size: 0.9em;"></i><span> 友人帐</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/comments/"><i class="anzhiyufont anzhiyu-icon-envelope faa-tada" style="font-size: 0.9em;"></i><span> 留言板</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 我的</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/music/"><i class="anzhiyufont anzhiyu-icon-music faa-tada" style="font-size: 0.9em;"></i><span> 音乐馆</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/album/"><i class="anzhiyufont anzhiyu-icon-images faa-tada" style="font-size: 0.9em;"></i><span> 相册集</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 关于</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/about/"><i class="anzhiyufont anzhiyu-icon-paper-plane faa-tada" style="font-size: 0.9em;"></i><span> 关于本人</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/essay/"><i class="anzhiyufont anzhiyu-icon-lightbulb faa-tada" style="font-size: 0.9em;"></i><span> 闲言碎语</span></a></li><li><a class="site-page child faa-parent animated-hover" href="javascript:toRandomPost()"><i class="anzhiyufont anzhiyu-icon-shoe-prints1 faa-tada" style="font-size: 0.9em;"></i><span> 随便逛逛</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/equipment/"><i class="anzhiyufont anzhiyu-icon-dice-d20 faa-tada" style="font-size: 0.9em;"></i><span> 我的装备</span></a></li></ul></div></div><span class="sidebar-menu-item-title">标签</span><div class="card-tags"><div class="item-headline"></div><div class="card-tag-cloud"><a href="/tags/A2A/" style="font-size: 0.88rem;">A2A<sup>1</sup></a><a href="/tags/AI/" style="font-size: 0.88rem;">AI<sup>3</sup></a><a href="/tags/Agent/" style="font-size: 0.88rem;">Agent<sup>26</sup></a><a href="/tags/CI-CD/" style="font-size: 0.88rem;">CI/CD<sup>1</sup></a><a href="/tags/ClickHouse/" style="font-size: 0.88rem;">ClickHouse<sup>1</sup></a><a href="/tags/Codemode/" style="font-size: 0.88rem;">Codemode<sup>2</sup></a><a href="/tags/Context/" style="font-size: 0.88rem;">Context<sup>4</sup></a><a href="/tags/DSH/" style="font-size: 0.88rem;">DSH<sup>5</sup></a><a href="/tags/DeepSeek/" style="font-size: 0.88rem;">DeepSeek<sup>4</sup></a><a href="/tags/Durable/" style="font-size: 0.88rem;">Durable<sup>2</sup></a><a href="/tags/ElasticSearch/" style="font-size: 0.88rem;">ElasticSearch<sup>3</sup></a><a href="/tags/Java/" style="font-size: 0.88rem;">Java<sup>10</sup></a><a href="/tags/K8S/" style="font-size: 0.88rem;">K8S<sup>2</sup></a><a href="/tags/Karpathy/" style="font-size: 0.88rem;">Karpathy<sup>1</sup></a><a href="/tags/LLM/" style="font-size: 0.88rem;">LLM<sup>2</sup></a><a href="/tags/MCP/" style="font-size: 0.88rem;">MCP<sup>3</sup></a><a href="/tags/Memory/" style="font-size: 0.88rem;">Memory<sup>2</sup></a><a href="/tags/MongoDB/" style="font-size: 0.88rem;">MongoDB<sup>1</sup></a><a href="/tags/Mysql/" style="font-size: 0.88rem;">Mysql<sup>2</sup></a><a href="/tags/OLAP/" style="font-size: 0.88rem;">OLAP<sup>1</sup></a><a href="/tags/Pi/" style="font-size: 0.88rem;">Pi<sup>11</sup></a><a href="/tags/Protocol/" style="font-size: 0.88rem;">Protocol<sup>2</sup></a><a href="/tags/RAG/" style="font-size: 0.88rem;">RAG<sup>2</sup></a><a href="/tags/Sandbox/" style="font-size: 0.88rem;">Sandbox<sup>2</sup></a><a href="/tags/Spring-Cloud/" style="font-size: 0.88rem;">Spring Cloud<sup>5</sup></a><a href="/tags/agent-loop/" style="font-size: 0.88rem;">agent-loop<sup>1</sup></a><a href="/tags/pi-durable/" style="font-size: 0.88rem;">pi-durable<sup>2</sup></a><a href="/tags/sandbox/" style="font-size: 0.88rem;">sandbox<sup>1</sup></a><a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87%E5%B7%A5%E7%A8%8B/" style="font-size: 0.88rem;">上下文工程<sup>1</sup></a><a href="/tags/%E5%85%AB%E8%82%A1/" style="font-size: 0.88rem;">八股<sup>1</sup></a><a href="/tags/%E5%88%97%E5%BC%8F%E5%AD%98%E5%82%A8/" style="font-size: 0.88rem;">列式存储<sup>1</sup></a><a href="/tags/%E5%8D%8F%E4%BD%9C/" style="font-size: 0.88rem;">协作<sup>1</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 0.88rem;">数据库<sup>1</sup></a><a href="/tags/%E6%A0%91/" style="font-size: 0.88rem;">树<sup>1</sup></a><a href="/tags/%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97/" style="font-size: 0.88rem;">消息队列<sup>4</sup></a><a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 0.88rem;">源码解析<sup>4</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 0.88rem;">知识库<sup>3</sup></a><a href="/tags/%E7%BC%93%E5%AD%98/" style="font-size: 0.88rem;">缓存<sup>3</sup></a><a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 0.88rem;">记忆<sup>2</sup></a><a href="/tags/%E8%BF%90%E7%BB%B4/" style="font-size: 0.88rem;">运维<sup>1</sup></a></div></div><hr/></div></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Read Mode"><i class="anzhiyufont anzhiyu-icon-book-open"></i></button><button id="translateLink" type="button" title="Switch Between Traditional Chinese And Simplified Chinese">繁</button><button id="darkmode" type="button" title="Switch Between Light And Dark Mode"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i></button><button id="hide-aside-btn" type="button" title="Toggle between single-column and double-column"><i class="anzhiyufont anzhiyu-icon-arrows-left-right"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Setting"><i class="anzhiyufont anzhiyu-icon-gear"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table Of Contents"><i class="anzhiyufont anzhiyu-icon-list-ul"></i></button><button id="go-up" type="button" title="Back To Top"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i></button></div></div><div id="nav-music"><a id="nav-music-hoverTips" onclick="anzhiyu.musicToggle()" accesskey="m">播放音乐</a><div id="console-music-bg"></div><meting-js id="8152976493" server="netease" type="playlist" mutex="true" preload="none" theme="var(--anzhiyu-main)" data-lrctype="0" order="random" volume="0.7"></meting-js></div><div id="rightMenu"><div class="rightMenu-group rightMenu-small"><div class="rightMenu-item" id="menu-backward"><i class="anzhiyufont anzhiyu-icon-arrow-left"></i></div><div class="rightMenu-item" id="menu-forward"><i class="anzhiyufont anzhiyu-icon-arrow-right"></i></div><div class="rightMenu-item" id="menu-refresh"><i class="anzhiyufont anzhiyu-icon-arrow-rotate-right" style="font-size: 1rem;"></i></div><div class="rightMenu-item" id="menu-top"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i></div></div><div class="rightMenu-group rightMenu-line rightMenuPlugin"><div class="rightMenu-item" id="menu-copytext"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制选中文本</span></div><div class="rightMenu-item" id="menu-pastetext"><i class="anzhiyufont anzhiyu-icon-paste"></i><span>粘贴文本</span></div><a class="rightMenu-item" id="menu-commenttext"><i class="anzhiyufont anzhiyu-icon-comment-medical"></i><span>引用到评论</span></a><div class="rightMenu-item" id="menu-newwindow"><i class="anzhiyufont anzhiyu-icon-window-restore"></i><span>新窗口打开</span></div><div class="rightMenu-item" id="menu-copylink"><i class="anzhiyufont anzhiyu-icon-link"></i><span>复制链接地址</span></div><div class="rightMenu-item" id="menu-copyimg"><i class="anzhiyufont anzhiyu-icon-images"></i><span>复制此图片</span></div><div class="rightMenu-item" id="menu-downloadimg"><i class="anzhiyufont anzhiyu-icon-download"></i><span>下载此图片</span></div><div class="rightMenu-item" id="menu-newwindowimg"><i class="anzhiyufont anzhiyu-icon-window-restore"></i><span>新窗口打开图片</span></div><div class="rightMenu-item" id="menu-search"><i class="anzhiyufont anzhiyu-icon-magnifying-glass"></i><span>站内搜索</span></div><div class="rightMenu-item" id="menu-searchBaidu"><i class="anzhiyufont anzhiyu-icon-magnifying-glass"></i><span>百度搜索</span></div><div class="rightMenu-item" id="menu-music-toggle"><i class="anzhiyufont anzhiyu-icon-play"></i><span>播放音乐</span></div><div class="rightMenu-item" id="menu-music-back"><i class="anzhiyufont anzhiyu-icon-backward"></i><span>切换到上一首</span></div><div class="rightMenu-item" id="menu-music-forward"><i class="anzhiyufont anzhiyu-icon-forward"></i><span>切换到下一首</span></div><div class="rightMenu-item" id="menu-music-playlist" onclick="window.open(&quot;https://y.qq.com/n/ryqq/playlist/8802438608&quot;, &quot;_blank&quot;);" style="display: none;"><i class="anzhiyufont anzhiyu-icon-radio"></i><span>查看所有歌曲</span></div><div class="rightMenu-item" id="menu-music-copyMusicName"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制歌名</span></div></div><div class="rightMenu-group rightMenu-line rightMenuOther"><a class="rightMenu-item menu-link" id="menu-randomPost"><i class="anzhiyufont anzhiyu-icon-shuffle"></i><span>随便逛逛</span></a><a class="rightMenu-item menu-link" href="/categories/"><i class="anzhiyufont anzhiyu-icon-cube"></i><span>博客分类</span></a><a class="rightMenu-item menu-link" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags"></i><span>文章标签</span></a></div><div class="rightMenu-group rightMenu-line rightMenuOther"><a class="rightMenu-item" id="menu-copy" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制地址</span></a><a class="rightMenu-item" id="menu-commentBarrage" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-message"></i><span class="menu-commentBarrage-text">关闭热评</span></a><a class="rightMenu-item" id="menu-darkmode" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i><span class="menu-darkmode-text">深色模式</span></a><a class="rightMenu-item" id="menu-translate" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-language"></i><span>轉為繁體</span></a></div></div><div id="rightmenu-mask"></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="/js/tw_cn.js"></script><script src="https://cdn.cbd.int/@fancyapps/ui@5.0.28/dist/fancybox/fancybox.umd.js"></script><script src="https://cdn.cbd.int/instant.page@5.2.0/instantpage.js" type="module"></script><script src="https://cdn.cbd.int/vanilla-lazyload@17.8.5/dist/lazyload.iife.min.js"></script><script src="https://cdn.cbd.int/node-snackbar@0.1.16/dist/snackbar.min.js"></script><canvas id="universe"></canvas><script async src="https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/dark/dark.js"></script><script>// 消除控制台打印
+var HoldLog = console.log;
+console.log = function () {};
+let now1 = new Date();
+queueMicrotask(() => {
+  const Log = function () {
+    HoldLog.apply(console, arguments);
+  }; //在恢复前输出日志
+  const grt = new Date("04/01/2025 00:00:00"); //此处修改你的建站时间或者网站上线时间
+  now1.setTime(now1.getTime() + 250);
+  const days = (now1 - grt) / 1000 / 60 / 60 / 24;
+  const dnum = Math.floor(days);
+  const ascll = [
+    `欢迎使用安知鱼!`,
+    `生活明朗, 万物可爱`,
+    `
+        
+       █████╗ ███╗   ██╗███████╗██╗  ██╗██╗██╗   ██╗██╗   ██╗
+      ██╔══██╗████╗  ██║╚══███╔╝██║  ██║██║╚██╗ ██╔╝██║   ██║
+      ███████║██╔██╗ ██║  ███╔╝ ███████║██║ ╚████╔╝ ██║   ██║
+      ██╔══██║██║╚██╗██║ ███╔╝  ██╔══██║██║  ╚██╔╝  ██║   ██║
+      ██║  ██║██║ ╚████║███████╗██║  ██║██║   ██║   ╚██████╔╝
+      ╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝    ╚═════╝
+        
+        `,
+    "已上线",
+    dnum,
+    "天",
+    "©2025 By 安知鱼 V1.6.14",
+  ];
+  const ascll2 = [`NCC2-036`, `调用前置摄像头拍照成功，识别为【小笨蛋】.`, `Photo captured: `, `🤪`];
+
+  setTimeout(
+    Log.bind(
+      console,
+      `\n%c${ascll[0]} %c ${ascll[1]} %c ${ascll[2]} %c${ascll[3]}%c ${ascll[4]}%c ${ascll[5]}\n\n%c ${ascll[6]}\n`,
+      "color:#425AEF",
+      "",
+      "color:#425AEF",
+      "color:#425AEF",
+      "",
+      "color:#425AEF",
+      ""
+    )
+  );
+  setTimeout(
+    Log.bind(
+      console,
+      `%c ${ascll2[0]} %c ${ascll2[1]} %c \n${ascll2[2]} %c\n${ascll2[3]}\n`,
+      "color:white; background-color:#4fd953",
+      "",
+      "",
+      'background:url("/images/theme/tinggge.gif") no-repeat;font-size:450%'
+    )
+  );
+
+  setTimeout(Log.bind(console, "%c WELCOME %c 你好，小笨蛋.", "color:white; background-color:#4f90d9", ""));
+
+  setTimeout(
+    console.warn.bind(
+      console,
+      "%c ⚡ Powered by 安知鱼 %c 你正在访问 Joie 的博客.",
+      "color:white; background-color:#f0ad4e",
+      ""
+    )
+  );
+
+  setTimeout(Log.bind(console, "%c W23-12 %c 你已打开控制台.", "color:white; background-color:#4f90d9", ""));
+
+  setTimeout(
+    console.warn.bind(console, "%c S013-782 %c 你现在正处于监控中.", "color:white; background-color:#d9534f", "")
+  );
+});</script><script async src="/anzhiyu/random.js"></script><script async="async">(function () {
+  var grt = new Date("04/01/2025 00:00:00"); //设置网站上线时间
+  var now = new Date();
+  var dnum;
+  var hnum;
+  var mnum;
+  var snum;
+  var nowHour;
+
+  // 计算并更新天数、小时数、分钟数和秒数
+  function updateTime() {
+    now = new Date(); // 更新 now 的值
+    nowHour = now.getHours(); // 更新 nowHour 的值
+    var days = (now - grt) / 1000 / 60 / 60 / 24;
+    dnum = Math.floor(days);
+    var hours = (now - grt) / 1000 / 60 / 60 - 24 * dnum;
+    hnum = Math.floor(hours);
+    if (String(hnum).length == 1) {
+      hnum = "0" + hnum;
+    }
+    var minutes = (now - grt) / 1000 / 60 - 24 * 60 * dnum - 60 * hnum;
+    mnum = Math.floor(minutes);
+    if (String(mnum).length == 1) {
+      mnum = "0" + mnum;
+    }
+    var seconds = (now - grt) / 1000 - 24 * 60 * 60 * dnum - 60 * 60 * hnum - 60 * mnum;
+    snum = Math.round(seconds);
+    if (String(snum).length == 1) {
+      snum = "0" + snum;
+    }
+  }
+
+  // 更新网页中显示的网站运行时间
+  function updateHtml() {
+    const footer = document.getElementById("footer");
+    if (!footer) return
+    let currentTimeHtml = "";
+    if (nowHour < 18 && nowHour >= 9) {
+      // 如果是上班时间，默认就是"安知鱼-上班摸鱼中.svg"图片，不需要更改
+      currentTimeHtml = `本站居然运行了 ${dnum} 天<span id='runtime'> ${hnum} 小时 ${mnum} 分 ${snum} 秒 </span><i class='anzhiyufont anzhiyu-icon-heartbeat' style='color:red'></i>`;
+    } else {
+      // 如果是下班时间，插入"安知鱼-下班啦.svg"图片
+      let img = document.querySelector("#workboard .workSituationImg");
+      if (img != null) {
+        img.src = "";
+        img.title = "";
+        img.alt = "";
+      }
+
+      currentTimeHtml = `本站居然运行了 ${dnum} 天<span id='runtime'> ${hnum} 小时 ${mnum} 分 ${snum} 秒 </span><i class='anzhiyufont anzhiyu-icon-heartbeat' style='color:red'></i>`;
+    }
+
+    if (document.getElementById("runtimeTextTip")) {
+      document.getElementById("runtimeTextTip").innerHTML = currentTimeHtml;
+    }
+  }
+
+  setInterval(() => {
+    updateTime();
+    updateHtml();
+  }, 1000);
+})();</script><div class="js-pjax"><script>(() => {
+  const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+  if ($mermaid.length === 0) return
+  const runMermaid = () => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    Array.from($mermaid).forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = '%%{init:{ \'theme\':\'' + theme + '\'}}%%\n'
+      const mermaidID = 'mermaid-' + index
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+
+      const renderV10 = () => {
+        renderFn.then(({svg}) => {
+          mermaidSrc.insertAdjacentHTML('afterend', svg)
+        })
+      }
+
+      const renderV9 = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      typeof renderFn === 'string' ? renderV9(renderFn) : renderV10()
+    })
+  }
+
+  const loadMermaid = () => {
+    window.loadMermaid ? runMermaid() : getScript('https://cdn.cbd.int/mermaid@10.2.4/dist/mermaid.min.js').then(runMermaid)
+  }
+
+  anzhiyu.addGlobalFn('themeChange', runMermaid, 'mermaid')
+
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script><input type="hidden" name="page-type" id="page-type" value="post"></div><script>var visitorMail = "";
+</script><script async data-pjax src="https://cdn.cbd.int/anzhiyu-theme-static@1.0.0/waterfall/waterfall.js"></script><script src="https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/qrcodejs/1.0.0/qrcode.min.js"></script><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.1.9/icon/ali_iconfont_css.css"><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.0.0/aplayer/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.cbd.int/anzhiyu-blog-static@1.0.1/js/APlayer.min.js"></script><script src="https://cdn.cbd.int/hexo-anzhiyu-music@1.0.1/assets/js/Meting2.min.js"></script><script src="https://cdn.cbd.int/pjax@0.2.8/pjax.min.js"></script><script>let pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+var pjax = new Pjax({
+  elements: 'a:not([target="_blank"])',
+  selectors: pjaxSelectors,
+  cacheBust: false,
+  analytics: false,
+  scrollRestoration: false
+})
+
+document.addEventListener('pjax:send', function () {
+  // removeEventListener scroll 
+  anzhiyu.removeGlobalFnEvent('pjax')
+  anzhiyu.removeGlobalFnEvent('themeChange')
+
+  document.getElementById('rightside').classList.remove('rightside-show')
+  
+  if (window.aplayers) {
+    for (let i = 0; i < window.aplayers.length; i++) {
+      if (!window.aplayers[i].options.fixed) {
+        window.aplayers[i].destroy()
+      }
+    }
+  }
+
+  typeof typed === 'object' && typed.destroy()
+
+  //reset readmode
+  const $bodyClassList = document.body.classList
+  $bodyClassList.contains('read-mode') && $bodyClassList.remove('read-mode')
+})
+
+document.addEventListener('pjax:complete', function () {
+  window.refreshFn()
+
+  document.querySelectorAll('script[data-pjax]').forEach(item => {
+    const newScript = document.createElement('script')
+    const content = item.text || item.textContent || item.innerHTML || ""
+    Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+    newScript.appendChild(document.createTextNode(content))
+    item.parentNode.replaceChild(newScript, item)
+  })
+
+  GLOBAL_CONFIG.islazyload && window.lazyLoadInstance.update()
+
+  typeof panguInit === 'function' && panguInit()
+
+  // google analytics
+  typeof gtag === 'function' && gtag('config', '', {'page_path': window.location.pathname});
+
+  // baidu analytics
+  typeof _hmt === 'object' && _hmt.push(['_trackPageview',window.location.pathname]);
+
+  typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
+
+  // prismjs
+  typeof Prism === 'object' && Prism.highlightAll()
+})
+
+document.addEventListener('pjax:error', e => {
+  if (e.request.status === 404) {
+    pjax.loadUrl('/404.html')
+  }
+})</script><script charset="UTF-8" src="https://cdn.cbd.int/anzhiyu-theme-static@1.1.5/accesskey/accesskey.js"></script></div><div id="popup-window"><div class="popup-window-title">通知</div><div class="popup-window-divider"></div><div class="popup-window-content"><div class="popup-tip">你好呀</div><div class="popup-link"><i class="anzhiyufont anzhiyu-icon-arrow-circle-right"></i></div></div></div></body></html>
