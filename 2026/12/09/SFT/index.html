@@ -1,0 +1,1052 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"><title>SFT 入门：把模型的输出调成你要的样子 | Joie's Blog</title><meta name="keywords" content="LLM,训练,SFT,微调,LoRA"><meta name="author" content="Joie"><meta name="copyright" content="Joie"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f7f9fe"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-touch-fullscreen" content="yes"><meta name="apple-mobile-web-app-title" content="SFT 入门：把模型的输出调成你要的样子"><meta name="application-name" content="SFT 入门：把模型的输出调成你要的样子"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="#f7f9fe"><meta property="og:type" content="article"><meta property="og:title" content="SFT 入门：把模型的输出调成你要的样子"><meta property="og:url" content="https://benedicttom.github.io/2026/12/09/SFT/index.html"><meta property="og:site_name" content="Joie's Blog"><meta property="og:description" content="从&amp;quot;它到底改了什么&amp;quot;讲到&amp;quot;数据怎么写、loss 怎么算、坑在哪&amp;quot;，一篇给没做过微调的人的 SFT 全流程。"><meta property="og:locale" content="en"><meta property="og:image" content="https://benedicttom.github.io/images/SFT/cover.png"><meta property="article:author" content="Joie"><meta property="article:tag"><meta name="twitter:card" content="summary"><meta name="twitter:image" content="https://benedicttom.github.io/images/SFT/cover.png"><meta name="description" content="从&amp;quot;它到底改了什么&amp;quot;讲到&amp;quot;数据怎么写、loss 怎么算、坑在哪&amp;quot;，一篇给没做过微调的人的 SFT 全流程。"><link rel="shortcut icon" href="/favicon.ico"><link rel="canonical" href="https://benedicttom.github.io/2026/12/09/SFT/"><link rel="preconnect" href="//cdn.cbd.int"/><meta name="google-site-verification" content="xxx"/><meta name="baidu-site-verification" content="code-xxx"/><meta name="msvalidate.01" content="xxx"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.cbd.int/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.cbd.int/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://cdn.cbd.int/@fancyapps/ui@5.0.28/dist/fancybox/fancybox.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/swiper/swiper.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  linkPageTop: undefined,
+  peoplecanvas: undefined,
+  postHeadAiDescription: {"enable":true,"gptName":"AnZhiYu","mode":"local","switchBtn":false,"btnLink":"https://afdian.net/item/886a79d4db6711eda42a52540025c377","randomNum":3,"basicWordCount":1000,"key":"xxxx","Referer":"https://xx.xx/"},
+  diytitle: {"enable":true,"leaveTitle":"Here","backTitle":"Welcome"},
+  LA51: undefined,
+  greetingBox: {"enable":true,"default":"晚上好👋","list":[{"greeting":"晚安😴","startTime":0,"endTime":5},{"greeting":"早上好鸭👋, 祝你一天好心情！","startTime":6,"endTime":9},{"greeting":"上午好👋, 状态很好，鼓励一下～","startTime":10,"endTime":10},{"greeting":"11点多啦, 在坚持一下就吃饭啦～","startTime":11,"endTime":11},{"greeting":"午安👋, 宝贝","startTime":12,"endTime":14},{"greeting":"🌈充实的一天辛苦啦！","startTime":14,"endTime":18},{"greeting":"19点喽, 奖励一顿丰盛的大餐吧🍔。","startTime":19,"endTime":19},{"greeting":"晚上好👋, 在属于自己的时间好好放松😌~","startTime":20,"endTime":24}]},
+  twikooEnvId: '',
+  commentBarrageConfig:undefined,
+  music_page_default: "nav_music",
+  root: '/',
+  preloader: {"source":3},
+  friends_vue_info: undefined,
+  navMusic: true,
+  mainTone: {"mode":"api","api":"https://img2color-go.vercel.app/api?img=","cover_change":true},
+  authorStatus: {"skills":["🤖️ 数码科技爱好者","🔍 分享与热心帮助","🏠 智能家居小能手","🔨 设计开发一条龙","🤝 专修交互与设计","🏃 脚踏实地行动派","🧱 团队小组发动机","💢 壮汉人狠话不多"]},
+  algolia: undefined,
+  localSearch: undefined,
+  translate: {"defaultEncoding":2,"translateDelay":0,"msgToTraditionalChinese":"繁","msgToSimplifiedChinese":"简","rightMenuMsgToTraditionalChinese":"转为繁体","rightMenuMsgToSimplifiedChinese":"转为简体"},
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":330},
+  copy: {
+    success: 'Copy successfully',
+    error: 'Copy error',
+    noSupport: 'The browser does not support'
+  },
+  relativeDate: {
+    homepage: false,
+    simplehomepage: true,
+    post: false
+  },
+  runtime: 'days',
+  date_suffix: {
+    just: 'Just',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: {"copy":true,"copyrightEbable":false,"limitCount":50,"languages":{"author":"Author: Joie","link":"Link: ","source":"Source: Joie's Blog","info":"Copyright is owned by the author. For commercial reprints, please contact the author for authorization. For non-commercial reprints, please indicate the source.","copySuccess":"Copy success, copy and reprint please mark the address of this article"}},
+  lightbox: 'fancybox',
+  Snackbar: {"chs_to_cht":"Traditional Chinese Activated Manually","cht_to_chs":"Simplified Chinese Activated Manually","day_to_night":"Dark Mode Activated Manually","night_to_day":"Light Mode Activated Manually","bgLight":"#425AEF","bgDark":"#1f1f1f","position":"top-center"},
+  source: {
+    justifiedGallery: {
+      js: 'https://cdn.cbd.int/flickr-justified-gallery@2.1.2/dist/fjGallery.min.js',
+      css: 'https://cdn.cbd.int/flickr-justified-gallery@2.1.2/dist/fjGallery.css'
+    }
+  },
+  isPhotoFigcaption: false,
+  islazyload: true,
+  isAnchor: false,
+  shortcutKey: undefined,
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  configTitle: 'Joie\'s Blog',
+  title: 'SFT 入门：把模型的输出调成你要的样子',
+  postAI: '',
+  pageFillDescription: '0 先说结论, 1 三个现场, 2 它在训练流水线里的位置, 3 它在优化什么, 4 数据：八成的功夫在这, 4.1 数据从哪来, 4.2 要多少数据, 4.3 什么样的数据算好, 4.4 配比：别让任务数据把模型淹了, 5 一条样本是怎么构造的, 5.1 chat template 必须和推理时一致, 5.2 多轮对话怎么切, 5.3 packing：省时间但会串味, 6 训练配方, 6.1 全参还是 LoRA, 6.2 一个能直接用的起点, 6.4 算一下显存：以 7B 为例, 6.5 什么时候该停, 6.3 怎么判断训崩了, 7 一次完整流程, 8 评测：怎么知道自己没骗自己, 9 八个坑, 10 成本与规模, 11 边界：什么时候不该用 SFT, 12 想自己跑一遍的话, 参考资料, 相关阅读先说结论监督微调只做一件事拿一批输入期望输出的样本用最普通的交叉熵把模型的输出分布往这些样本上拽它擅长改的是格式语气结构指令遵循的习惯领域黑话它不擅长改的是注入新知识模型没见过的事实你写进训练集它大概率学会的是用很确定的语气编而不是记住所以这篇文章不打算教你怎么把知识灌进模型那是的活它讲的是一批样本怎么造怎么算参数怎么配怎么判断自己没白训三个现场现场一格式老跑偏你要模型输出它有一半概率前面加一句好的以下是你在里写了三遍只输出它还是偶尔加现场二像一个通用助手不像你的客服知识都对但语气称呼话术结构全不对太客气太啰嗦爱用首先其次最后现场三术语答错你公司的产品名内部流程缩写模型要么不认识要么张冠李戴这三个现场里只有第三个不是能解决的那是知识问题用或继续预训练前两个正是的主场它不是教模型知道什么是教它怎么说话它在训练流水线里的位置大模型的训练通常是三段阶段目标数据代价预训练学会语言与世界知识万亿级的网页书代码最贵几百到几万张卡学会按指令回答按格式输出几千到几十万条输入输出对便宜几张卡到一张卡偏好对齐学会哪种回答更好同一问题的多个回答排序比贵且更不稳定预训练学会说话学会按你要的方式说话偏好对齐学会挑更好的那个部署只有它能直接改格式与风格一个常见的误解是把当成训练模型的全部实际上更像给一个已经会说话的人做岗前培训他不需要重新学语言只需要学会你们公司的说法还有一个更常见的误解以为之后模型会更聪明不会通常不会提升推理能力甚至可能因为数据太窄而让模型变笨灾难性遗忘第七章讲它在优化什么一句话给定上文最大化下一个是标注答案的概率这个公式有两个工程后果几乎所有的坑都从这两条长出来第一训练时是模型每预测一个用的上文都是标准答案的前缀而不是它自己上一步生成的东西这带来一个偏差训练时它永远没见过自己的错误所以推理时一旦开头跑偏就会一路偏下去这就是训练很低实际效果很飘的根源之一第二只应该算在要它学的部分上一份样本里用户的提问和回答的是混在同一个序列里的如果你对整条序列算模型会被训练成预测用户的问题这没有任何意义还稀释了真正的监督信号并且会让模型在推理时倾向于自己续写提问顺带解释一个大家常问的问题为什么不能靠灌知识因为是逐的像不像示范它不区分记住了这个事实和学会了这个事实的表述方式你塞条公司成立于年模型学到的是这句话该这么说换一个没见过的问法它照样编真正灌知识要用继续预训练那是另一个量级的成本正确做法是把部分的置为交叉熵默认忽略只对回答部分算这段代码看着简单却是新手翻车率最高的地方之一部分的长度必须和里的前缀逐对齐多一个空格少一个换行就会错位表现是能降但模型学得似是而非数据八成的功夫在这数据从哪来来源做法适合风险人工撰写业务专家按规范写问答对高质量小规模千条级贵慢强模型蒸馏用更强的模型生成回答人工抽检快速起量把老师的毛病也学过来自举生成种子任务让模型自己出题扩多样性分布漂移越生成越像自己线上日志真实用户问人工改写的好答案贴合真实分布涉及隐私要脱敏拒绝采样同一问题生成个答案只留验证通过的代码数学这类可验证任务需要验证器那篇论文的做法很典型条种子任务让模型自己生成指令输入输出过滤掉无效和重复的再用这批数据反过来微调自己就能显著提升指令遵循能力要多少数据这是最容易被越多越好带偏的地方几个参照案例数据量结论约条人工示范另有排序数据做奖励模型模型在人类偏好上超过基座条精选问答模型只靠条就能学到复杂格式与风格条自举生成说明规模可以靠合成补但要过滤的标题就是结论它的解释是预训练已经把知识灌进去了只是把回答的形式交给模型所以少量高质量示范就够反过来说如果你发现加了万条数据效果反而变差大概率不是数据不够是数据里混进了不一致低质或者互相矛盾的样本模型在学到底听谁的什么样的数据算好我按重要性排一致同一个问题两条样本给了两种风格模型就学成摇摆宁少勿乱覆盖任务类型长度语言拒答该拒绝时要拒绝都要有样本否则模型在没见过的场景上退化像真实的输入训练集里的提问要像用户真的会问的而不是请根据以下材料回答这种模板腔答案要是你要的不是最好的学的是示范不是裁判你要客服口吻就别放专家长文难度分层全是简单题模型学不到边界全是难题模型学不到格式干净去重去乱码去模板残留去隐私还有一条容易被忽略的训练集不能和评测集重叠这不是学术洁癖重叠会让你的评测分数虚高上线后掉得莫名其妙训练前拿或做一次相似度扫几分钟的事配比别让任务数据把模型淹了如果只放自己业务的数据训出来的模型会变成只会干这一件事的专家格式对了但通用对话能力明显变笨换个问法就崩常见配比是任务数据通用指令数据通用数据的作用不是教新东西而是拉住它别跑偏相当于训练时不断提醒你还会别的顺序上也有讲究先训通用再训任务比反过来稳如果只能混着训就把通用数据打散别全堆在最后一条样本是怎么构造的必须和推理时一致现代模型的对话格式不是自由文本而是一套带特殊的模板你是一个客服助手我的订单还没到您好我帮您查一下订单状态训练和推理必须用同一个模板这是最隐蔽的坑你用训练推理时用默认模板两者差一个空格或一个特殊效果就会莫名其妙地掉而曲线看起来完全正常注意它负责在末尾补上该助手说话了的标记漏了它模型就不知道轮到自己多轮对话怎么切两种常见做法整段训所有回合都算回合不算适合通用对话能力只训最后一轮前面作为上下文只对最后一个回答算适合给一段上下文产出指定回答的任务型场景多轮的好处是模型学会在对话中保持人设坏处是一条样本变长显存吃紧且早期轮次的错误会污染整条样本省时间但会串味训练时把多条短样本拼成一条长序列能显著提高利用率否则会浪费大量算力但朴素拼接会让跨过样本边界样本的结尾能看见样本的开头正确做法是用的变长接口或显式重置在样本之间插入并标记边界很多框架默认帮你做了但版本不同行为不同这条一定要在自己的框架文档里确认一遍原始样本套构造部分置样本总长序列长度是拼接带边界标记否截断从左侧截从右侧截训练训练配方全参还是全参微调改什么所有权重旁路低秩矩阵量化基座显存粗算约字节参数约字节参数激活级更低可跑效果上限最高接近全参略低于适合数据多要改领域分布绝大多数场景显存受限显存那条经验公式值得记住全参微调约为参数量的倍字节权重梯度的一阶二阶主权重所以全参要以上只需要存基座一小撮适配器参数量级立刻降下来的原理一句话冻结原权重在每层旁边挂两个小矩阵训练时只更新它们前向时把加到原权重上原始论文的结论是可训练参数减少约万倍显存需求降低约倍效果与全参接近再往前一步把基座量化到数据类型双重量化分页优化器让模型能在一张的卡上微调且保持全参微调的效果水平这是消费级硬件也能玩的分水岭一个能直接用的起点参数常用值说明任务越改风格越小越学新任务越大常见的经验比例数据少时防过拟合只挂效果弱一半学习率比全参高一个量级超过基本在背答案有效靠梯度累积凑调度稳精度别用容易溢出全参微调的学习率要低一个量级到通常就够再多容易遗忘算一下显存以为例用基座权重字节可训练参数量级在千万级可以忽略优化器状态只给参数存几百激活值取决于序列长度序列时通常几加上上下文与碎片总共上下卡能跑同一模型换全参权重梯度状态主权重每参数字节就是再加激活通常要张具体取决于并行策略和有没有做则是把的基座压到约于是在上可以开更大的代价是慢了倍什么时候该停不要按训完固定来停按验证集来停每步在验证集不是训练集上算一次连续两三次不降就停同时抽条样本人工看验证好看但输出变得又短又空说明模型在坍缩这时候停比继续好记住一个反直觉的经验的效果曲线经常是先涨后跌最好的点往往不在最后一步很多人训到觉得很成功其实那时候模型已经在背训练集了验证集一测任务指标开始掉怎么判断训崩了看曲线的三个形状一直不降学习率太小错了比如全被掉或者数据没对上模板断崖式下降后平掉数据太单一模型在背答案降下去又回升过拟合或者学习率过大导致震荡降到以下还继续训基本就是在记训练集了一次完整流程把上面所有东西串起来一次大概是这条路需求要它学会什么造数据写抽检去重定模板与推理端一致训练全参评测过关不过过合并导出部署线上回归与旧版对比每一步都有对应的产物别跳步步骤产物常见事故造数据标注规范数据集抽检记录规范没写清标注员各写各的定模板一份或代码常量训练推理不一致切分测试集被训练集污染训练日志只看不看效果评测指标报告盲评结果用训练集当评测集部署合并后的权重或忘了把合进推理服务训练完必须做的一件事把合并或者让推理框架识别它见过太多次训完了效果没变最后发现推理服务根本没加载新权重评测怎么知道自己没骗自己的评测比训练更容易出错因为看起来变好了是件很主观的事至少要有四层第一层格式合规率输出能被解析成的比例有没有多余前缀这是最硬的指标一条脚本就能算第二层任务指标分类准确率抽取的代码的单测通过率检索问答的命中率这层取决于你的任务没有通用公式第三层人类盲评同一个问题新模型和旧模型的回答随机左右摆放让人选更好的那个注意两点要盲评的人不知道哪边是新的要换边同一个样本左右各评一次抵消位置偏好第四层遗忘检查拿一组老能力的题通用问答数学代码看之后有没有掉掉太多说明数据太窄或者训练太久如果要用当评委省人力的常见做法必须知道它的三个偏差位置偏差倾向于选第一个或最后一个长度偏差倾向于选更长的回答自我偏好倾向于选自己家模型写的对策是给评分量表而不是哪个更好交换位置各评一次多模型投票评委适合做筛选不适合做最终判决一份能用的评测报告至少长这样指标旧版新版变化判据格式合规率必须接近任务准确率统计显著才算赢盲评胜率才说明有感知通用能力遗忘检查掉超过分要警惕平均输出长度变短通常是好事但要人看别只报一个总分单看准确率涨了个点没意义如果格式合规率从涨到那个点里可能有一半只是终于能解析了八个坑症状根因怎么查正常降效果没变算在了上推理没加载新权重打印一条样本的看的位置输出总多一句好的训练数据里就有这句抽样条看开头是否统一线上和训练时表现不一样不一致同一在两边分别打印化结果对比训完变笨了数据太窄太多跑遗忘检查降掺通用数据模型开始复读过拟合或数据里有重复去重降加长样本效果差截断把答案切了检查长度分布从左侧截多轮对话后崩串样本边界没重置关掉对比一次量化部署后掉点量化对敏感层损伤关键层保留或用校准其中最值得单独说两条训完变笨不是玄学神经网络在学新分布时会覆盖旧分布这叫灾难性遗忘缓解办法很土但有效掺数据把的通用指令数据混进训练集或者降低学习率与训练集里有一条坏样本不会被别的样本盖过去模型会精确地记住那些独特罕见格式怪异的样本所以清洗比加量重要成本与规模粗算仅量级实际取决于框架与序列长度场景硬件数据量大致耗时单卡条十几分钟到小时单卡万条数小时单卡同上慢倍全参万条级数小时到一天全参数十张卡百万条级按天算估算训练量的公式很简单总样本数平均长度万条万这个量级单卡几小时能跑完这就是为什么是少数个人也能做的训练环节边界什么时候不该用你的问题更该用的手段模型不知道你们的产品手册检索后塞进上下文模型答得对但不符合偏好太长太油偏好对齐只是某几个效果不好改要统一输出格式或结构化输出约束要把大模型能力搬到小模型蒸馏用大模型造数据小模型表里模型不知道产品手册那条除了还有一条路叫继续预训练拿领域语料再做一轮无监督训练把知识写进权重它比贵得多要亿级要防遗忘要重跑评测只有在语料特别大且必须离线可用时才值得绝大多数团队的正常选择是一句话判断它不知道怎么答知识问题它会答但答得不像你要的它会答但两个答案里选错了偏好对齐补一句偏好对齐是什么它不给你标准答案只给你两个回答里哪个更好让模型去学这个偏好就是其中最简单的一种不需要训练奖励模型直接在偏好对上做优化工程上比轻得多教它怎么答教它选哪个答两者通常配合使用先把格式变成你要的再用把品味调成你要的想自己跑一遍的话工具选型都能跑差别在工程完成度工具特点适合配置式模型覆盖广想少写代码官方和贴身想嵌进自己代码单卡加速明显显存省消费级显卡苹果芯片原生本地玩更工程化的配方管理团队协作最小骨架以为例我没有在本机验证过这段参数以你装的版本为准每条含字段只对回复算新版本才有跑通之后的顺序建议是先用条数据把流程跑通能训能存能加载能对比再想怎么把效果做好大多数人卡住的不是调参是流程里某一步悄悄没生效参考资料相关阅读不再每次去查而是把知识编译成一座维基的记忆怎么做四份开源实现的拆解与取舍从人与人到与',
+  isPost: true,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: true,
+  postUpdate: '2026-12-09 20:00:00',
+  postMainColor: '',
+}</script><noscript><style type="text/css">
+  #nav {
+    opacity: 1
+  }
+  .justified-gallery img {
+    opacity: 1
+  }
+
+  #recent-posts time,
+  #post-meta time {
+    display: inline !important
+  }
+</style></noscript><script>(win=>{
+      win.saveToLocal = {
+        set: (key, value, ttl) => {
+          if (ttl === 0) return
+          const now = Date.now()
+          const expiry = now + ttl * 86400000
+          const item = {
+            value,
+            expiry
+          }
+          localStorage.setItem(key, JSON.stringify(item))
+        },
+      
+        get: key => {
+          const itemStr = localStorage.getItem(key)
+      
+          if (!itemStr) {
+            return undefined
+          }
+          const item = JSON.parse(itemStr)
+          const now = Date.now()
+      
+          if (now > item.expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return item.value
+        }
+      }
+    
+      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onerror = reject
+        script.onload = script.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          script.onload = script.onreadystatechange = null
+          resolve()
+        }
+
+        Object.keys(attr).forEach(key => {
+          script.setAttribute(key, attr[key])
+        })
+
+        document.head.appendChild(script)
+      })
+    
+      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onerror = reject
+        link.onload = link.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          link.onload = link.onreadystatechange = null
+          resolve()
+        }
+        document.head.appendChild(link)
+      })
+    
+      win.activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18171d')
+        }
+      }
+      win.activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f7f9fe')
+        }
+      }
+      const t = saveToLocal.get('theme')
+    
+          const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isLightMode = window.matchMedia('(prefers-color-scheme: light)').matches
+          const isNotSpecified = window.matchMedia('(prefers-color-scheme: no-preference)').matches
+          const hasNoSupport = !isDarkMode && !isLightMode && !isNotSpecified
+
+          if (t === undefined) {
+            if (isLightMode) activateLightMode()
+            else if (isDarkMode) activateDarkMode()
+            else if (isNotSpecified || hasNoSupport) {
+              const now = new Date()
+              const hour = now.getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addListener(e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else if (t === 'light') activateLightMode()
+          else activateDarkMode()
+        
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+    
+      const detectApple = () => {
+        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+          document.documentElement.classList.add('apple')
+        }
+      }
+      detectApple()
+    })(window)</script><meta name="generator" content="Hexo 7.3.0"></head><body data-type="anzhiyu"><div id="web_bg"></div><div id="an_music_bg"></div><div id="loading-box" onclick="document.getElementById(&quot;loading-box&quot;).classList.add(&quot;loaded&quot;)"><div class="loading-bg"><img class="loading-img nolazyload" alt="加载头像" src="/images/theme/loading-avatar.jpg"/><div class="loading-image-dot"></div></div></div><script>const preloader = {
+  endLoading: () => {
+    document.getElementById('loading-box').classList.add("loaded");
+  },
+  initLoading: () => {
+    document.getElementById('loading-box').classList.remove("loaded")
+  }
+}
+window.addEventListener('load',()=> { preloader.endLoading() })
+setTimeout(function(){preloader.endLoading();},10000)
+
+if (true) {
+  document.addEventListener('pjax:send', () => { preloader.initLoading() })
+  document.addEventListener('pjax:complete', () => { preloader.endLoading() })
+}</script><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.1.10/progress_bar/progress_bar.css"/><script async="async" src="https://cdn.cbd.int/pace-js@1.2.4/pace.min.js" data-pace-options="{ &quot;restartOnRequestAfter&quot;:false,&quot;eventLag&quot;:false}"></script><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><div id="nav-group"><span id="blog_name"><div class="back-home-button"><i class="anzhiyufont anzhiyu-icon-grip-vertical"></i><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">个人主页</div><div class="back-menu-list"><a class="back-menu-item" href="https://benedicttom.github.io/home/" title="个人主页"><img class="back-menu-item-icon" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/img/favicon.ico" alt="个人主页"/><span class="back-menu-item-text">个人主页</span></a></div></div></div></div><a id="site-name" href="/" accesskey="h"><div class="title">Joie's Blog</div><i class="anzhiyufont anzhiyu-icon-house-chimney"></i></a></span><div class="mask-name-container"><div id="name-container"><a id="page-name" href="javascript:anzhiyu.scrollToDest(0, 500)">PAGE_NAME</a></div></div><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 文章</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/archives/"><i class="anzhiyufont anzhiyu-icon-box-archive faa-tada" style="font-size: 0.9em;"></i><span> 隧道</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/categories/"><i class="anzhiyufont anzhiyu-icon-shapes faa-tada" style="font-size: 0.9em;"></i><span> 分类</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags faa-tada" style="font-size: 0.9em;"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 友链</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/link/"><i class="anzhiyufont anzhiyu-icon-link faa-tada" style="font-size: 0.9em;"></i><span> 友人帐</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/comments/"><i class="anzhiyufont anzhiyu-icon-envelope faa-tada" style="font-size: 0.9em;"></i><span> 留言板</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 我的</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/music/"><i class="anzhiyufont anzhiyu-icon-music faa-tada" style="font-size: 0.9em;"></i><span> 音乐馆</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/album/"><i class="anzhiyufont anzhiyu-icon-images faa-tada" style="font-size: 0.9em;"></i><span> 相册集</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 关于</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/about/"><i class="anzhiyufont anzhiyu-icon-paper-plane faa-tada" style="font-size: 0.9em;"></i><span> 关于本人</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/essay/"><i class="anzhiyufont anzhiyu-icon-lightbulb faa-tada" style="font-size: 0.9em;"></i><span> 闲言碎语</span></a></li><li><a class="site-page child faa-parent animated-hover" href="javascript:toRandomPost()"><i class="anzhiyufont anzhiyu-icon-shoe-prints1 faa-tada" style="font-size: 0.9em;"></i><span> 随便逛逛</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/equipment/"><i class="anzhiyufont anzhiyu-icon-dice-d20 faa-tada" style="font-size: 0.9em;"></i><span> 我的装备</span></a></li></ul></div></div></div><div id="nav-right"><div class="nav-button" id="randomPost_button"><a class="site-page" onclick="toRandomPost()" title="随机前往一个文章" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-dice"></i></a></div><input id="center-console" type="checkbox"/><label class="widget" for="center-console" title="中控台" onclick="anzhiyu.switchConsole();"><i class="left"></i><i class="widget center"></i><i class="widget right"></i></label><div id="console"><div class="console-card-group-reward"><ul class="reward-all console-card"><li class="reward-item"><a href="/images/theme/reward-wechat.png" target="_blank"><img class="post-qr-code-img" alt="微信" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/reward-wechat.png"/></a><div class="post-qr-code-desc">微信</div></li><li class="reward-item"><a href="/images/theme/reward-alipay.png" target="_blank"><img class="post-qr-code-img" alt="支付宝" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/reward-alipay.png"/></a><div class="post-qr-code-desc">支付宝</div></li></ul></div><div class="console-card-group"><div class="console-card-group-left"><div class="console-card" id="card-newest-comments"><div class="card-content"><div class="author-content-item-tips">互动</div><span class="author-content-item-title"> Newest Comments</span></div><div class="aside-list"><span>loading...</span></div></div></div><div class="console-card-group-right"><div class="console-card tags"><div class="card-content"><div class="author-content-item-tips">兴趣点</div><span class="author-content-item-title">寻找你感兴趣的领域</span><div class="card-tags"><div class="item-headline"></div><div class="card-tag-cloud"><a href="/tags/A2A/" style="font-size: 1.05rem;">A2A<sup>1</sup></a><a href="/tags/AI/" style="font-size: 1.05rem;">AI<sup>3</sup></a><a href="/tags/Agent/" style="font-size: 1.05rem;">Agent<sup>26</sup></a><a href="/tags/CI-CD/" style="font-size: 1.05rem;">CI/CD<sup>1</sup></a><a href="/tags/ClickHouse/" style="font-size: 1.05rem;">ClickHouse<sup>1</sup></a><a href="/tags/Context/" style="font-size: 1.05rem;">Context<sup>4</sup></a><a href="/tags/DSH/" style="font-size: 1.05rem;">DSH<sup>5</sup></a><a href="/tags/DeepSeek/" style="font-size: 1.05rem;">DeepSeek<sup>4</sup></a><a href="/tags/ElasticSearch/" style="font-size: 1.05rem;">ElasticSearch<sup>3</sup></a><a href="/tags/Java/" style="font-size: 1.05rem;">Java<sup>10</sup></a><a href="/tags/K8S/" style="font-size: 1.05rem;">K8S<sup>2</sup></a><a href="/tags/Karpathy/" style="font-size: 1.05rem;">Karpathy<sup>1</sup></a><a href="/tags/LLM/" style="font-size: 1.05rem;">LLM<sup>3</sup></a><a href="/tags/MCP/" style="font-size: 1.05rem;">MCP<sup>3</sup></a><a href="/tags/Memory/" style="font-size: 1.05rem;">Memory<sup>2</sup></a><a href="/tags/MongoDB/" style="font-size: 1.05rem;">MongoDB<sup>1</sup></a><a href="/tags/Mysql/" style="font-size: 1.05rem;">Mysql<sup>2</sup></a><a href="/tags/OLAP/" style="font-size: 1.05rem;">OLAP<sup>1</sup></a><a href="/tags/PageIndex/" style="font-size: 1.05rem;">PageIndex<sup>1</sup></a><a href="/tags/Pi/" style="font-size: 1.05rem;">Pi<sup>11</sup></a><a href="/tags/Protocol/" style="font-size: 1.05rem;">Protocol<sup>2</sup></a><a href="/tags/RAG/" style="font-size: 1.05rem;">RAG<sup>3</sup></a><a href="/tags/Sandbox/" style="font-size: 1.05rem;">Sandbox<sup>2</sup></a><a href="/tags/Spring-Cloud/" style="font-size: 1.05rem;">Spring Cloud<sup>5</sup></a><a href="/tags/agent-loop/" style="font-size: 1.05rem;">agent-loop<sup>1</sup></a><a href="/tags/sandbox/" style="font-size: 1.05rem;">sandbox<sup>1</sup></a><a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87%E5%B7%A5%E7%A8%8B/" style="font-size: 1.05rem;">上下文工程<sup>1</sup></a><a href="/tags/%E5%85%AB%E8%82%A1/" style="font-size: 1.05rem;">八股<sup>1</sup></a><a href="/tags/%E5%88%97%E5%BC%8F%E5%AD%98%E5%82%A8/" style="font-size: 1.05rem;">列式存储<sup>1</sup></a><a href="/tags/%E5%8D%8F%E4%BD%9C/" style="font-size: 1.05rem;">协作<sup>1</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 1.05rem;">数据库<sup>1</sup></a><a href="/tags/%E6%A0%91/" style="font-size: 1.05rem;">树<sup>1</sup></a><a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 1.05rem;">检索<sup>2</sup></a><a href="/tags/%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97/" style="font-size: 1.05rem;">消息队列<sup>4</sup></a><a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 1.05rem;">源码解析<sup>4</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 1.05rem;">知识库<sup>4</sup></a><a href="/tags/%E7%BC%93%E5%AD%98/" style="font-size: 1.05rem;">缓存<sup>3</sup></a><a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 1.05rem;">记忆<sup>2</sup></a><a href="/tags/%E8%BF%90%E7%BB%B4/" style="font-size: 1.05rem;">运维<sup>1</sup></a><a href="/tags/%E9%95%BF%E6%96%87%E6%A1%A3/" style="font-size: 1.05rem;">长文档<sup>1</sup></a></div></div><hr/></div></div><div class="console-card history"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-box-archiv"></i><span>文章</span></div><div class="card-archives"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-archive"></i><span>Archives</span><a class="card-more-btn" href="/archives/" title="More">
+    <i class="anzhiyufont anzhiyu-icon-angle-right"></i></a></div><ul class="card-archive-list"><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/12/"><span class="card-archive-list-date">December 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">3</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/11/"><span class="card-archive-list-date">November 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">20</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/10/"><span class="card-archive-list-date">October 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">3</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/05/"><span class="card-archive-list-date">May 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">1</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/04/"><span class="card-archive-list-date">April 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">82</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/03/"><span class="card-archive-list-date">March 2026</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">2</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2025/12/"><span class="card-archive-list-date">December 2025</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">2</span><span>篇</span></div></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2025/08/"><span class="card-archive-list-date">August 2025</span><div class="card-archive-list-count-group"><span class="card-archive-list-count">3</span><span>篇</span></div></a></li></ul></div><hr/></div></div></div><div class="button-group"><div class="console-btn-item"><a class="darkmode_switchbutton" title="显示模式切换" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-moon"></i></a></div><div class="console-btn-item" id="consoleHideAside" onclick="anzhiyu.hideAsideBtn()" title="边栏显示控制"><a class="asideSwitch"><i class="anzhiyufont anzhiyu-icon-arrows-left-right"></i></a></div><div class="console-btn-item" id="consoleMusic" onclick="anzhiyu.musicToggle()" title="音乐开关"><a class="music-switch"><i class="anzhiyufont anzhiyu-icon-music"></i></a></div></div><div class="console-mask" onclick="anzhiyu.hideConsole()" href="javascript:void(0);"></div></div><div class="nav-button" id="nav-totop"><a class="totopbtn" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i><span id="percent" onclick="anzhiyu.scrollToDest(0,500)">0</span></a></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);" title="切换"><i class="anzhiyufont anzhiyu-icon-bars"></i></a></div></div></div></nav><div id="post-info"><div id="post-firstinfo"><div class="meta-firstline"><a class="post-meta-original">原创</a><span class="post-meta-categories"><span class="post-meta-separator"></span><i class="anzhiyufont anzhiyu-icon-inbox post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%AE%AD%E7%BB%83/" itemprop="url">训练</a></span><span class="article-meta tags"><a class="article-meta__tags" href="/tags/LLM/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>LLM</span></a><a class="article-meta__tags" href="/tags/%E8%AE%AD%E7%BB%83/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>训练</span></a><a class="article-meta__tags" href="/tags/SFT/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>SFT</span></a><a class="article-meta__tags" href="/tags/%E5%BE%AE%E8%B0%83/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>微调</span></a><a class="article-meta__tags" href="/tags/LoRA/" tabindex="-1" itemprop="url"> <span> <i class="anzhiyufont anzhiyu-icon-hashtag"></i>LoRA</span></a></span></div></div><h1 class="post-title" itemprop="name headline">SFT 入门：把模型的输出调成你要的样子</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="anzhiyufont anzhiyu-icon-calendar-days post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" itemprop="dateCreated datePublished" datetime="2026-12-09T12:00:00.000Z" title="Created 2026-12-09 20:00:00">2026-12-09</time><span class="post-meta-separator"></span><i class="anzhiyufont anzhiyu-icon-history post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" itemprop="dateCreated datePublished" datetime="2026-12-09T12:00:00.000Z" title="Updated 2026-12-09 20:00:00">2026-12-09</time></span></div><div class="meta-secondline"><span class="post-meta-separator">       </span><span class="post-meta-position" title="作者IP属地为北京"><i class="anzhiyufont anzhiyu-icon-location-dot"></i>北京</span></div></div></div><section class="main-hero-waves-area waves-area"><svg class="waves-svg" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto"><defs><path id="gentle-wave" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"></path></defs><g class="parallax"><use href="#gentle-wave" x="48" y="0"></use><use href="#gentle-wave" x="48" y="3"></use><use href="#gentle-wave" x="48" y="5"></use><use href="#gentle-wave" x="48" y="7"></use></g></svg></section><div id="post-top-cover"><img class="nolazyload" id="post-top-bg" src="/images/SFT/cover.png"></div></header><main id="blog-container"><div class="layout" id="content-inner"><div id="post"><article class="post-content" id="article-container" itemscope itemtype="https://benedicttom.github.io/2026/12/09/SFT/"><header><a class="post-meta-categories" href="/categories/%E8%AE%AD%E7%BB%83/" itemprop="url">训练</a><a href="/tags/LLM/" tabindex="-1" itemprop="url">LLM</a><a href="/tags/%E8%AE%AD%E7%BB%83/" tabindex="-1" itemprop="url">训练</a><a href="/tags/SFT/" tabindex="-1" itemprop="url">SFT</a><a href="/tags/%E5%BE%AE%E8%B0%83/" tabindex="-1" itemprop="url">微调</a><a href="/tags/LoRA/" tabindex="-1" itemprop="url">LoRA</a><h1 id="CrawlerTitle" itemprop="name headline">SFT 入门：把模型的输出调成你要的样子</h1><span itemprop="author" itemscope itemtype="http://schema.org/Person">Joie</span><time itemprop="dateCreated datePublished" datetime="2026-12-09T12:00:00.000Z" title="Created 2026-12-09 20:00:00">2026-12-09</time><time itemprop="dateCreated datePublished" datetime="2026-12-09T12:00:00.000Z" title="Updated 2026-12-09 20:00:00">2026-12-09</time></header><h2 id="0-先说结论"><a href="#0-先说结论" class="headerlink" title="0 先说结论"></a>0 先说结论</h2><p>SFT（Supervised Fine-Tuning，监督微调）只做一件事：<strong>拿一批”输入 → 期望输出”的样本，用最普通的交叉熵把模型的输出分布往这些样本上拽。</strong></p>
+<p>它擅长改的是：<strong>格式、语气、结构、指令遵循的习惯、领域黑话</strong>。<br>它不擅长改的是：<strong>注入新知识</strong>。模型没见过的事实，你写进训练集，它大概率学会的是”用很确定的语气编”，而不是”记住”。</p>
+<p>所以这篇文章不打算教你”怎么把知识灌进模型”——那是 RAG 的活。它讲的是：一批样本怎么造、loss 怎么算、参数怎么配、怎么判断自己没白训。</p>
+<h2 id="1-三个现场"><a href="#1-三个现场" class="headerlink" title="1 三个现场"></a>1 三个现场</h2><p><strong>现场一：格式老跑偏。</strong> 你要模型输出 JSON，它有一半概率前面加一句”好的，以下是 JSON：”。你在 prompt 里写了三遍”只输出 JSON”，它还是偶尔加。</p>
+<p><strong>现场二：像一个通用助手，不像你的客服。</strong> 知识都对，但语气、称呼、话术结构全不对——太客气、太啰嗦、爱用”首先其次最后”。</p>
+<p><strong>现场三：术语答错。</strong> 你公司的产品名、内部流程、缩写，模型要么不认识，要么张冠李戴。</p>
+<p>这三个现场里，只有第三个不是 SFT 能解决的（那是知识问题，用 RAG 或继续预训练）。前两个，正是 SFT 的主场：<strong>它不是教模型”知道什么”，是教它”怎么说话”</strong>。</p>
+<h2 id="2-它在训练流水线里的位置"><a href="#2-它在训练流水线里的位置" class="headerlink" title="2 它在训练流水线里的位置"></a>2 它在训练流水线里的位置</h2><p>大模型的训练通常是三段：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>目标</th>
+<th>数据</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预训练</td>
+<td>学会语言与世界知识</td>
+<td>万亿级 token 的网页、书、代码</td>
+<td>最贵，几百到几万张卡</td>
+</tr>
+<tr>
+<td><strong>SFT</strong></td>
+<td>学会”按指令回答、按格式输出”</td>
+<td>几千到几十万条”输入-输出”对</td>
+<td>便宜，几张卡到一张卡</td>
+</tr>
+<tr>
+<td>偏好对齐（DPO&#x2F;RLHF）</td>
+<td>学会”哪种回答更好”</td>
+<td>同一问题的多个回答 + 排序</td>
+<td>比 SFT 贵，且更不稳定</td>
+</tr>
+</tbody></table>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart LR
+    A[&quot;预训练&lt;br&#x2F;&gt;学会说话&quot;] --&gt; B[&quot;SFT&lt;br&#x2F;&gt;学会按你要的方式说话&quot;]
+    B --&gt; C[&quot;偏好对齐&lt;br&#x2F;&gt;学会挑更好的那个&quot;]
+    C --&gt; D[&quot;部署&quot;]
+    B -.-&gt;|&quot;只有它能直接改格式与风格&quot;| D
+  </pre></div>
+
+<p>一个常见的误解是把 SFT 当成”训练模型”的全部。实际上 SFT 更像<strong>给一个已经会说话的人做岗前培训</strong>：他不需要重新学语言，只需要学会你们公司的说法。</p>
+<p>还有一个更常见的误解：以为 SFT 之后模型会”更聪明”。不会。SFT 通常不会提升推理能力，甚至可能因为数据太窄而让模型变笨（灾难性遗忘，第七章讲）。</p>
+<h2 id="3-它在优化什么"><a href="#3-它在优化什么" class="headerlink" title="3 它在优化什么"></a>3 它在优化什么</h2><p>一句话：<strong>给定上文，最大化下一个 token 是标注答案的概率。</strong></p>
+<p>$$<br>\mathcal{L} &#x3D; -\sum_{t} \log p_\theta(y_t \mid x, y_{&lt;t})<br>$$</p>
+<p>这个公式有两个工程后果，几乎所有的坑都从这两条长出来：</p>
+<p><strong>第一，训练时是 teacher forcing。</strong> 模型每预测一个 token，用的上文都是”标准答案的前缀”，而不是它自己上一步生成的东西。这带来一个偏差：<strong>训练时它永远没见过自己的错误</strong>。所以推理时一旦开头跑偏，就会一路偏下去——这就是”训练 loss 很低、实际效果很飘”的根源之一。</p>
+<p><strong>第二，loss 只应该算在”要它学的部分”上。</strong> 一份样本里，用户的提问和回答的 token 是混在同一个序列里的。如果你对整条序列算 loss，模型会被训练成”预测用户的问题”——这没有任何意义，还稀释了真正的监督信号，并且会让模型在推理时倾向于自己续写提问。</p>
+<p>顺带解释一个大家常问的问题：<strong>为什么不能靠 SFT 灌知识？</strong> 因为 loss 是逐 token 的”像不像示范”，它不区分”记住了这个事实”和”学会了这个事实的表述方式”。你塞 100 条”公司成立于 2019 年”，模型学到的是”这句话该这么说”，换一个没见过的问法，它照样编。真正灌知识要用继续预训练（CPT）——那是另一个量级的成本。</p>
+<p>正确做法是：<strong>把 prompt 部分的 label 置为 -100（PyTorch 交叉熵默认忽略），只对回答部分算 loss。</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">input_ids = tokenizer(full_text).input_ids</span><br><span class="line">prompt_ids = tokenizer(prompt_text).input_ids</span><br><span class="line">labels = [-<span class="number">100</span>] * <span class="built_in">len</span>(prompt_ids) + input_ids[<span class="built_in">len</span>(prompt_ids):]</span><br></pre></td></tr></table></figure>
+
+<p>这段代码看着简单，却是新手翻车率最高的地方之一：<strong>prompt 部分的长度必须和 full 里的前缀逐 token 对齐</strong>，多一个空格、少一个换行，就会错位——表现是 loss 能降，但模型学得似是而非。</p>
+<h2 id="4-数据：八成的功夫在这"><a href="#4-数据：八成的功夫在这" class="headerlink" title="4 数据：八成的功夫在这"></a>4 数据：八成的功夫在这</h2><h3 id="4-1-数据从哪来"><a href="#4-1-数据从哪来" class="headerlink" title="4.1 数据从哪来"></a>4.1 数据从哪来</h3><table>
+<thead>
+<tr>
+<th>来源</th>
+<th>做法</th>
+<th>适合</th>
+<th>风险</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>人工撰写</td>
+<td>业务专家按规范写问答对</td>
+<td>高质量、小规模（千条级）</td>
+<td>贵、慢</td>
+</tr>
+<tr>
+<td>强模型蒸馏</td>
+<td>用更强的模型生成回答，人工抽检</td>
+<td>快速起量</td>
+<td>把老师的毛病也学过来</td>
+</tr>
+<tr>
+<td>自举生成</td>
+<td>种子任务让模型自己出题（Self-Instruct）</td>
+<td>扩多样性</td>
+<td>分布漂移，越生成越像自己</td>
+</tr>
+<tr>
+<td>线上日志</td>
+<td>真实用户问 + 人工改写的好答案</td>
+<td>贴合真实分布</td>
+<td>涉及隐私，要脱敏</td>
+</tr>
+<tr>
+<td>拒绝采样</td>
+<td>同一问题生成 N 个答案，只留验证通过的</td>
+<td>代码、数学这类可验证任务</td>
+<td>需要验证器</td>
+</tr>
+</tbody></table>
+<p>Self-Instruct 那篇论文的做法很典型：<strong>175 条种子任务</strong>，让模型自己生成指令、输入、输出，过滤掉无效和重复的，再用这批数据反过来微调自己，就能显著提升指令遵循能力。</p>
+<h3 id="4-2-要多少数据"><a href="#4-2-要多少数据" class="headerlink" title="4.2 要多少数据"></a>4.2 要多少数据</h3><p>这是最容易被”越多越好”带偏的地方。几个参照：</p>
+<table>
+<thead>
+<tr>
+<th>案例</th>
+<th>数据量</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>InstructGPT</td>
+<td>SFT 约 <strong>13k</strong> 条人工示范（另有 33k 排序数据做奖励模型）</td>
+<td>1.3B 模型在人类偏好上超过 175B 基座</td>
+</tr>
+<tr>
+<td>LIMA</td>
+<td><strong>1,000 条</strong>精选问答</td>
+<td>65B 模型只靠 1000 条，就能学到复杂格式与风格</td>
+</tr>
+<tr>
+<td>Self-Instruct</td>
+<td>52k 条自举生成</td>
+<td>说明”规模”可以靠合成补，但要过滤</td>
+</tr>
+</tbody></table>
+<p>LIMA 的标题就是结论：<em>Less Is More for Alignment</em>。它的解释是：<strong>预训练已经把知识灌进去了，SFT 只是把”回答的形式”交给模型</strong>，所以少量高质量示范就够。</p>
+<p>反过来说：如果你发现”加了 5 万条数据效果反而变差”，大概率不是数据不够，是数据里混进了不一致、低质、或者互相矛盾的样本——模型在学”到底听谁的”。</p>
+<h3 id="4-3-什么样的数据算”好”"><a href="#4-3-什么样的数据算”好”" class="headerlink" title="4.3 什么样的数据算”好”"></a>4.3 什么样的数据算”好”</h3><p>我按重要性排：</p>
+<ol>
+<li><strong>一致</strong>：同一个问题，两条样本给了两种风格，模型就学成摇摆。宁少勿乱。</li>
+<li><strong>覆盖</strong>：任务类型、长度、语言、拒答（该拒绝时要拒绝）都要有样本，否则模型在没见过的场景上退化。</li>
+<li><strong>像真实的输入</strong>：训练集里的提问要像用户真的会问的，而不是”请根据以下材料回答……”这种模板腔。</li>
+<li><strong>答案要”是你要的”，不是”最好的”</strong>：SFT 学的是示范，不是裁判。你要客服口吻，就别放专家长文。</li>
+<li><strong>难度分层</strong>：全是简单题，模型学不到边界；全是难题，模型学不到格式。</li>
+<li><strong>干净</strong>：去重（MinHash&#x2F;SimHash）、去乱码、去模板残留、去隐私。</li>
+</ol>
+<p>还有一条容易被忽略的：<strong>训练集不能和评测集重叠</strong>。这不是学术洁癖——重叠会让你的评测分数虚高，上线后掉得莫名其妙。训练前拿 n-gram 或 embedding 做一次相似度扫，几分钟的事。</p>
+<h3 id="4-4-配比：别让任务数据把模型淹了"><a href="#4-4-配比：别让任务数据把模型淹了" class="headerlink" title="4.4 配比：别让任务数据把模型淹了"></a>4.4 配比：别让任务数据把模型淹了</h3><p>如果只放自己业务的数据，训出来的模型会变成”只会干这一件事”的专家：格式对了，但通用对话能力明显变笨，换个问法就崩。</p>
+<p>常见配比是 <strong>任务数据 70%–90%，通用指令数据 10%–30%</strong>。通用数据的作用不是教新东西，而是<strong>拉住它别跑偏</strong>——相当于训练时不断提醒”你还会别的”。</p>
+<p>顺序上也有讲究：先训通用、再训任务，比反过来稳；如果只能混着训，就把通用数据打散，别全堆在最后。</p>
+<h2 id="5-一条样本是怎么构造的"><a href="#5-一条样本是怎么构造的" class="headerlink" title="5 一条样本是怎么构造的"></a>5 一条样本是怎么构造的</h2><h3 id="5-1-chat-template-必须和推理时一致"><a href="#5-1-chat-template-必须和推理时一致" class="headerlink" title="5.1 chat template 必须和推理时一致"></a>5.1 chat template 必须和推理时一致</h3><p>现代模型的对话格式不是自由文本，而是一套带特殊 token 的模板：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&lt;|im_start|&gt;system</span><br><span class="line">你是一个客服助手&lt;|im_end|&gt;</span><br><span class="line">&lt;|im_start|&gt;user</span><br><span class="line">我的订单还没到&lt;|im_end|&gt;</span><br><span class="line">&lt;|im_start|&gt;assistant</span><br><span class="line">您好，我帮您查一下订单状态&lt;|im_end|&gt;</span><br></pre></td></tr></table></figure>
+
+<p><strong>训练和推理必须用同一个模板</strong>。这是最隐蔽的坑：你用 <code>apply_chat_template</code> 训练，推理时用 vLLM 默认模板，两者差一个空格或一个特殊 token，效果就会莫名其妙地掉——而 loss 曲线看起来完全正常。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">prompt = tokenizer.apply_chat_template(messages[:-<span class="number">1</span>], tokenize=<span class="literal">False</span>, add_generation_prompt=<span class="literal">True</span>)</span><br><span class="line">full = tokenizer.apply_chat_template(messages, tokenize=<span class="literal">False</span>)</span><br></pre></td></tr></table></figure>
+
+<p>注意 <code>add_generation_prompt=True</code>：它负责在 prompt 末尾补上”该助手说话了”的标记。漏了它，模型就不知道轮到自己。</p>
+<h3 id="5-2-多轮对话怎么切"><a href="#5-2-多轮对话怎么切" class="headerlink" title="5.2 多轮对话怎么切"></a>5.2 多轮对话怎么切</h3><p>两种常见做法：</p>
+<ul>
+<li><strong>整段训</strong>：所有 assistant 回合都算 loss，user 回合不算。适合通用对话能力。</li>
+<li><strong>只训最后一轮</strong>：前面作为上下文，只对最后一个回答算 loss。适合”给一段上下文，产出指定回答”的任务型场景。</li>
+</ul>
+<p>多轮的好处是模型学会”在对话中保持人设”，坏处是一条样本变长、显存吃紧，且早期轮次的错误会污染整条样本。</p>
+<h3 id="5-3-packing：省时间，但会串味"><a href="#5-3-packing：省时间，但会串味" class="headerlink" title="5.3 packing：省时间，但会串味"></a>5.3 packing：省时间，但会串味</h3><p>训练时把多条短样本拼成一条长序列（packing），能显著提高 GPU 利用率——否则 padding 会浪费大量算力。</p>
+<p>但朴素拼接会让 attention 跨过样本边界：<strong>样本 A 的结尾能”看见”样本 B 的开头</strong>。正确做法是用 flash-attention 的变长接口（varlen）或显式重置 attention mask，在样本之间插入 EOS 并标记边界。很多框架默认帮你做了，但版本不同行为不同——<strong>这条一定要在自己的框架文档里确认一遍</strong>。</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart TD
+    A[&quot;原始样本&lt;br&#x2F;&gt;prompt + answer&quot;] --&gt; B[&quot;套 chat template&quot;]
+    B --&gt; C[&quot;tokenize&quot;]
+    C --&gt; D[&quot;构造 labels&lt;br&#x2F;&gt;prompt 部分置 -100&quot;]
+    D --&gt; E{&quot;样本总长 &lt; 序列长度?&quot;}
+    E --&gt;|&quot;是&quot;| F[&quot;packing 拼接&lt;br&#x2F;&gt;带边界标记&quot;]
+    E --&gt;|&quot;否&quot;| G[&quot;截断&lt;br&#x2F;&gt;prompt 从左侧截，answer 从右侧截&quot;]
+    F --&gt; H[&quot;训练 batch&quot;]
+    G --&gt; H
+  </pre></div>
+
+<h2 id="6-训练配方"><a href="#6-训练配方" class="headerlink" title="6 训练配方"></a>6 训练配方</h2><h3 id="6-1-全参还是-LoRA"><a href="#6-1-全参还是-LoRA" class="headerlink" title="6.1 全参还是 LoRA"></a>6.1 全参还是 LoRA</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>全参微调</th>
+<th>LoRA</th>
+<th>QLoRA</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改什么</td>
+<td>所有权重</td>
+<td>旁路低秩矩阵</td>
+<td>量化基座 + LoRA</td>
+</tr>
+<tr>
+<td>显存（7B，粗算）</td>
+<td>约 16–20 字节&#x2F;参数 → 100GB+</td>
+<td>约 2 字节&#x2F;参数 + 激活 → 20GB 级</td>
+<td>更低，24GB 可跑</td>
+</tr>
+<tr>
+<td>效果上限</td>
+<td>最高</td>
+<td>接近全参</td>
+<td>略低于 LoRA</td>
+</tr>
+<tr>
+<td>适合</td>
+<td>数据多、要改领域分布</td>
+<td>绝大多数场景</td>
+<td>显存受限</td>
+</tr>
+</tbody></table>
+<p>显存那条经验公式值得记住：<strong>全参微调约为参数量的 16–20 倍字节</strong>（权重 2 + 梯度 2 + Adam 的一阶二阶 8 + 主权重 4），所以 7B 全参要 100GB 以上；<strong>LoRA 只需要存基座 + 一小撮适配器参数</strong>，量级立刻降下来。</p>
+<p>LoRA 的原理一句话：冻结原权重，在每层旁边挂两个小矩阵 $A \in \mathbb{R}^{r \times d}$、$B \in \mathbb{R}^{d \times r}$，训练时只更新它们，前向时把 $BA$ 加到原权重上。原始论文的结论是<strong>可训练参数减少约 1 万倍，显存需求降低约 3 倍</strong>，效果与全参接近。</p>
+<p>QLoRA 再往前一步：把基座量化到 4-bit（NF4 数据类型 + 双重量化 + 分页优化器），<strong>让 65B 模型能在一张 48GB 的卡上微调</strong>，且保持 16-bit 全参微调的效果水平。这是”消费级硬件也能玩”的分水岭。</p>
+<h3 id="6-2-一个能直接用的起点"><a href="#6-2-一个能直接用的起点" class="headerlink" title="6.2 一个能直接用的起点"></a>6.2 一个能直接用的起点</h3><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>LoRA 常用值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>rank <code>r</code></td>
+<td>8–64</td>
+<td>任务越”改风格”越小，越”学新任务”越大</td>
+</tr>
+<tr>
+<td><code>alpha</code></td>
+<td>2×r</td>
+<td>常见的经验比例</td>
+</tr>
+<tr>
+<td>dropout</td>
+<td>0.05</td>
+<td>数据少时防过拟合</td>
+</tr>
+<tr>
+<td>target modules</td>
+<td>q&#x2F;k&#x2F;v&#x2F;o + gate&#x2F;up&#x2F;down</td>
+<td>只挂 attention 效果弱一半</td>
+</tr>
+<tr>
+<td>学习率</td>
+<td>1e-4 ~ 2e-4</td>
+<td>LoRA 比全参高一个量级</td>
+</tr>
+<tr>
+<td>epoch</td>
+<td>2–3</td>
+<td>超过 3 基本在背答案</td>
+</tr>
+<tr>
+<td>有效 batch</td>
+<td>32–128</td>
+<td>靠梯度累积凑</td>
+</tr>
+<tr>
+<td>调度</td>
+<td>cosine + warmup 3%</td>
+<td>稳</td>
+</tr>
+<tr>
+<td>精度</td>
+<td>bf16</td>
+<td>别用 fp16，容易溢出</td>
+</tr>
+</tbody></table>
+<p>全参微调的学习率要低一个量级（1e-5 到 2e-5），epoch 通常 1–2 就够，再多容易遗忘。</p>
+<h3 id="6-4-算一下显存：以-7B-为例"><a href="#6-4-算一下显存：以-7B-为例" class="headerlink" title="6.4 算一下显存：以 7B 为例"></a>6.4 算一下显存：以 7B 为例</h3><p>用 LoRA（bf16，r&#x3D;16）：</p>
+<ul>
+<li>基座权重：7B × 2 字节 ≈ <strong>14GB</strong></li>
+<li>可训练参数：量级在千万级，可以忽略</li>
+<li>优化器状态：只给 LoRA 参数存，几百 MB</li>
+<li>激活值：取决于 batch × 序列长度，2k 序列、batch 4 时通常几 GB</li>
+<li>加上 CUDA 上下文与碎片：<strong>总共 20GB 上下，24GB 卡能跑</strong></li>
+</ul>
+<p>同一模型换全参：权重 2 + 梯度 2 + Adam 状态 8 + fp32 主权重 4 ≈ 每参数 16 字节，7B 就是 <strong>112GB</strong>，再加激活——通常要 4–8 张 80G，具体取决于并行策略和有没有做 CPU offload。</p>
+<p>QLoRA 则是把 14GB 的基座压到约 <strong>4GB</strong>（4-bit），于是 7B 在 24GB 上可以开更大的 batch，代价是慢了 1.5–2 倍。</p>
+<h3 id="6-5-什么时候该停"><a href="#6-5-什么时候该停" class="headerlink" title="6.5 什么时候该停"></a>6.5 什么时候该停</h3><p>不要按”训完固定 epoch”来停，按验证集来停：</p>
+<ul>
+<li>每 N 步在<strong>验证集</strong>（不是训练集）上算一次 loss，连续两三次不降就停；</li>
+<li>同时<strong>抽 20 条样本人工看</strong>——验证 loss 好看但输出变得又短又空，说明模型在坍缩，这时候停比继续好；</li>
+<li>记住一个反直觉的经验：<strong>SFT 的效果曲线经常是”先涨后跌”</strong>，最好的点往往不在最后一步。</li>
+</ul>
+<p>很多人训到 loss 0.3 觉得很成功，其实那时候模型已经在背训练集了——验证集一测，任务指标开始掉。</p>
+<h3 id="6-3-怎么判断”训崩了”"><a href="#6-3-怎么判断”训崩了”" class="headerlink" title="6.3 怎么判断”训崩了”"></a>6.3 怎么判断”训崩了”</h3><p>看 loss 曲线的三个形状：</p>
+<ul>
+<li><strong>一直不降</strong>：学习率太小、loss mask 错了（比如全被 mask 掉）、或者数据没对上模板；</li>
+<li><strong>断崖式下降后平掉</strong>：数据太单一，模型在背答案；</li>
+<li><strong>降下去又回升</strong>：过拟合，或者学习率过大导致震荡。</li>
+</ul>
+<p>loss 降到 0.5 以下还继续训，基本就是在记训练集了。</p>
+<h2 id="7-一次完整流程"><a href="#7-一次完整流程" class="headerlink" title="7 一次完整流程"></a>7 一次完整流程</h2><p>把上面所有东西串起来，一次 SFT 大概是这条路：</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" hidden>
+  flowchart LR
+    A[&quot;需求：要它&lt;br&#x2F;&gt;学会什么&quot;] --&gt; B[&quot;造数据&lt;br&#x2F;&gt;写 → 抽检 → 去重&quot;]
+    B --&gt; C[&quot;定模板&lt;br&#x2F;&gt;与推理端一致&quot;]
+    C --&gt; D[&quot;tokenize&lt;br&#x2F;&gt;+ loss mask&quot;]
+    D --&gt; E[&quot;训练&lt;br&#x2F;&gt;LoRA &#x2F; 全参&quot;]
+    E --&gt; F{&quot;评测过关?&quot;}
+    F --&gt;|&quot;不过&quot;| B
+    F --&gt;|&quot;过&quot;| G[&quot;合并 &#x2F; 导出&quot;]
+    G --&gt; H[&quot;部署 vLLM&quot;]
+    H --&gt; I[&quot;线上回归&lt;br&#x2F;&gt;与旧版对比&quot;]
+  </pre></div>
+
+<p>每一步都有对应的产物，别跳步：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>产物</th>
+<th>常见事故</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>造数据</td>
+<td>标注规范 + 数据集 + 抽检记录</td>
+<td>规范没写清，标注员各写各的</td>
+</tr>
+<tr>
+<td>定模板</td>
+<td>一份 <code>template.md</code> 或代码常量</td>
+<td>训练&#x2F;推理不一致</td>
+</tr>
+<tr>
+<td>切分</td>
+<td>train &#x2F; valid &#x2F; test</td>
+<td>测试集被训练集污染</td>
+</tr>
+<tr>
+<td>训练</td>
+<td>checkpoint + loss 日志</td>
+<td>只看 loss 不看效果</td>
+</tr>
+<tr>
+<td>评测</td>
+<td>指标报告 + 盲评结果</td>
+<td>用训练集当评测集</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>合并后的权重或 adapter</td>
+<td>忘了把 adapter 合进推理服务</td>
+</tr>
+</tbody></table>
+<p><strong>训练完必须做的一件事：把 adapter 合并（merge）或者让推理框架识别它。</strong> 见过太多次”训完了、效果没变”，最后发现推理服务根本没加载新权重。</p>
+<h2 id="8-评测：怎么知道自己没骗自己"><a href="#8-评测：怎么知道自己没骗自己" class="headerlink" title="8 评测：怎么知道自己没骗自己"></a>8 评测：怎么知道自己没骗自己</h2><p>SFT 的评测比训练更容易出错，因为”看起来变好了”是件很主观的事。至少要有四层：</p>
+<p><strong>第一层，格式合规率。</strong> 输出能被解析成 JSON 的比例、有没有多余前缀。这是最硬的指标，一条脚本就能算。</p>
+<p><strong>第二层，任务指标。</strong> 分类准确率、抽取的 F1、代码的单测通过率、检索问答的命中率。这层取决于你的任务，没有通用公式。</p>
+<p><strong>第三层，人类盲评。</strong> 同一个问题，新模型和旧模型的回答随机左右摆放，让人选更好的那个。注意两点：<strong>要盲</strong>（评的人不知道哪边是新的），<strong>要换边</strong>（同一个样本左右各评一次，抵消位置偏好）。</p>
+<p><strong>第四层，遗忘检查。</strong> 拿一组”老能力”的题（通用问答、数学、代码），看 SFT 之后有没有掉。掉太多说明数据太窄或者训练太久。</p>
+<p>如果要用 LLM 当评委（省人力的常见做法），必须知道它的三个偏差：</p>
+<ul>
+<li><strong>位置偏差</strong>：倾向于选第一个（或最后一个）；</li>
+<li><strong>长度偏差</strong>：倾向于选更长的回答；</li>
+<li><strong>自我偏好</strong>：倾向于选自己家模型写的。</li>
+</ul>
+<p>对策是：给评分量表而不是”哪个更好”、交换位置各评一次、多模型投票。<strong>LLM 评委适合做筛选，不适合做最终判决。</strong></p>
+<p>一份能用的评测报告，至少长这样：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>旧版</th>
+<th>新版</th>
+<th>变化</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>格式合规率</td>
+<td>82%</td>
+<td>99.4%</td>
+<td>+17.4pt</td>
+<td>必须接近 100%</td>
+</tr>
+<tr>
+<td>任务准确率</td>
+<td>71%</td>
+<td>78%</td>
+<td>+7pt</td>
+<td>统计显著才算赢</td>
+</tr>
+<tr>
+<td>盲评胜率（n&#x3D;200）</td>
+<td>—</td>
+<td>61%</td>
+<td>—</td>
+<td>&gt;55% 才说明有感知</td>
+</tr>
+<tr>
+<td>通用能力（遗忘检查）</td>
+<td>82.5</td>
+<td>81.9</td>
+<td>−0.6</td>
+<td>掉超过 2 分要警惕</td>
+</tr>
+<tr>
+<td>平均输出长度</td>
+<td>210 token</td>
+<td>176 token</td>
+<td>−16%</td>
+<td>变短通常是好事，但要人看</td>
+</tr>
+</tbody></table>
+<p><strong>别只报一个总分。</strong> 单看”准确率涨了 7 个点”没意义——如果格式合规率从 82% 涨到 99%，那 7 个点里可能有一半只是”终于能解析了”。</p>
+<h2 id="9-八个坑"><a href="#9-八个坑" class="headerlink" title="9 八个坑"></a>9 八个坑</h2><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>根因</th>
+<th>怎么查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>loss 正常降，效果没变</td>
+<td>loss 算在了 prompt 上 &#x2F; 推理没加载新权重</td>
+<td>打印一条样本的 labels，看 -100 的位置</td>
+</tr>
+<tr>
+<td>输出总多一句”好的，”</td>
+<td>训练数据里就有这句</td>
+<td>抽样 200 条，看开头是否统一</td>
+</tr>
+<tr>
+<td>线上和训练时表现不一样</td>
+<td>chat template 不一致</td>
+<td>同一 prompt 在两边分别打印 token 化结果对比</td>
+</tr>
+<tr>
+<td>训完变笨了</td>
+<td>数据太窄 &#x2F; epoch 太多</td>
+<td>跑遗忘检查；降 epoch、掺通用数据</td>
+</tr>
+<tr>
+<td>模型开始复读</td>
+<td>过拟合，或数据里有重复 verbatim</td>
+<td>去重；降 epoch；加 dropout</td>
+</tr>
+<tr>
+<td>长样本效果差</td>
+<td>截断把答案切了</td>
+<td>检查 token 长度分布，prompt 从左侧截</td>
+</tr>
+<tr>
+<td>多轮对话后崩</td>
+<td>packing 串样本 &#x2F; 边界没重置</td>
+<td>关掉 packing 对比一次</td>
+</tr>
+<tr>
+<td>量化部署后掉点</td>
+<td>4-bit 量化对敏感层损伤</td>
+<td>关键层保留 bf16，或用 AWQ&#x2F;GPTQ 校准</td>
+</tr>
+</tbody></table>
+<p>其中最值得单独说两条：</p>
+<p><strong>“训完变笨”不是玄学。</strong> 神经网络在学新分布时会覆盖旧分布，这叫灾难性遗忘。缓解办法很土但有效：<strong>掺数据</strong>——把 10%–30% 的通用指令数据混进训练集，或者降低学习率与 epoch。</p>
+<p><strong>“训练集里有一条坏样本不会被别的样本盖过去”。</strong> 模型会精确地记住那些独特、罕见、格式怪异的样本。所以清洗比加量重要。</p>
+<h2 id="10-成本与规模"><a href="#10-成本与规模" class="headerlink" title="10 成本与规模"></a>10 成本与规模</h2><p>粗算（仅量级，实际取决于框架与序列长度）：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>硬件</th>
+<th>数据量</th>
+<th>大致耗时</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0.5–1B LoRA</td>
+<td>单卡 24GB &#x2F; Mac</td>
+<td>1k 条 × 1k token</td>
+<td>十几分钟到 1 小时</td>
+</tr>
+<tr>
+<td>7B LoRA</td>
+<td>单卡 24–48GB</td>
+<td>1 万条 × 1k token，2 epoch</td>
+<td>数小时</td>
+</tr>
+<tr>
+<td>7B QLoRA</td>
+<td>单卡 24GB</td>
+<td>同上</td>
+<td>慢 1.5–2 倍</td>
+</tr>
+<tr>
+<td>7B 全参</td>
+<td>8×A100</td>
+<td>10 万条级</td>
+<td>数小时到一天</td>
+</tr>
+<tr>
+<td>70B 全参</td>
+<td>数十张卡</td>
+<td>百万条级</td>
+<td>按天算</td>
+</tr>
+</tbody></table>
+<p>估算训练量的公式很简单：</p>
+<p>$$<br>\text{总 token} &#x3D; \text{样本数} \times \text{平均长度} \times \text{epoch}<br>$$</p>
+<p>1 万条 × 1000 token × 2 epoch &#x3D; 2000 万 token。这个量级，单卡几小时能跑完——<strong>这就是为什么 SFT 是少数”个人也能做”的训练环节</strong>。</p>
+<h2 id="11-边界：什么时候不该用-SFT"><a href="#11-边界：什么时候不该用-SFT" class="headerlink" title="11 边界：什么时候不该用 SFT"></a>11 边界：什么时候不该用 SFT</h2><table>
+<thead>
+<tr>
+<th>你的问题</th>
+<th>更该用的手段</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>模型不知道你们的产品手册</td>
+<td>RAG（检索后塞进上下文）</td>
+</tr>
+<tr>
+<td>模型答得对，但不符合偏好（太长&#x2F;太油）</td>
+<td>DPO &#x2F; 偏好对齐</td>
+</tr>
+<tr>
+<td>只是某几个 prompt 效果不好</td>
+<td>改 prompt &#x2F; few-shot</td>
+</tr>
+<tr>
+<td>要统一输出格式</td>
+<td>SFT 或结构化输出约束（json mode）</td>
+</tr>
+<tr>
+<td>要把大模型能力搬到小模型</td>
+<td>蒸馏（用大模型造数据 + 小模型 SFT）</td>
+</tr>
+</tbody></table>
+<p>表里”模型不知道产品手册”那条，除了 RAG 还有一条路叫<strong>继续预训练（continued pretraining）</strong>：拿领域语料再做一轮无监督训练，把知识写进权重。它比 SFT 贵得多（要亿级 token、要防遗忘、要重跑评测），只有在”语料特别大、且必须离线可用”时才值得。绝大多数团队的正常选择是 RAG。</p>
+<p>一句话判断：<strong>“它不知道怎么答” → 知识问题；”它会答但答得不像你要的” → SFT；”它会答但两个答案里选错了” → 偏好对齐。</strong></p>
+<p>补一句偏好对齐是什么：它不给你”标准答案”，只给你”两个回答里哪个更好”，让模型去学这个偏好。DPO 就是其中最简单的一种——不需要训练奖励模型，直接在偏好对上做优化，工程上比 RLHF 轻得多。<strong>SFT 教它”怎么答”，DPO 教它”选哪个答”</strong>，两者通常配合使用：先 SFT 把格式变成你要的，再用 DPO 把品味调成你要的。</p>
+<h2 id="12-想自己跑一遍的话"><a href="#12-想自己跑一遍的话" class="headerlink" title="12 想自己跑一遍的话"></a>12 想自己跑一遍的话</h2><p>工具选型（都能跑 LoRA，差别在工程完成度）：</p>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>特点</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LLaMA-Factory</td>
+<td>配置式，WebUI，模型覆盖广</td>
+<td>想少写代码</td>
+</tr>
+<tr>
+<td>TRL（<code>SFTTrainer</code>）</td>
+<td>Hugging Face 官方，和 transformers 贴身</td>
+<td>想嵌进自己代码</td>
+</tr>
+<tr>
+<td>Unsloth</td>
+<td>单卡加速明显，显存省</td>
+<td>消费级显卡</td>
+</tr>
+<tr>
+<td>MLX &#x2F; mlx-lm</td>
+<td>苹果芯片原生</td>
+<td>Mac 本地玩</td>
+</tr>
+<tr>
+<td>torchtune &#x2F; axolotl</td>
+<td>更”工程化”的配方管理</td>
+<td>团队协作</td>
+</tr>
+</tbody></table>
+<p>最小骨架（以 TRL 为例，<strong>我没有在本机验证过这段</strong>，参数以你装的版本为准）：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> trl <span class="keyword">import</span> SFTTrainer, SFTConfig</span><br><span class="line"></span><br><span class="line">trainer = SFTTrainer(</span><br><span class="line">    model=<span class="string">&quot;Qwen/Qwen2.5-0.5B-Instruct&quot;</span>,</span><br><span class="line">    train_dataset=dataset,          <span class="comment"># 每条含 messages 字段</span></span><br><span class="line">    args=SFTConfig(</span><br><span class="line">        output_dir=<span class="string">&quot;./out&quot;</span>,</span><br><span class="line">        per_device_train_batch_size=<span class="number">4</span>,</span><br><span class="line">        gradient_accumulation_steps=<span class="number">8</span>,</span><br><span class="line">        learning_rate=<span class="number">2e-4</span>,</span><br><span class="line">        num_train_epochs=<span class="number">2</span>,</span><br><span class="line">        bf16=<span class="literal">True</span>,</span><br><span class="line">        max_length=<span class="number">1024</span>,</span><br><span class="line">        packing=<span class="literal">False</span>,</span><br><span class="line">        assistant_only_loss=<span class="literal">True</span>,   <span class="comment"># 只对 assistant 回复算 loss（新版本才有）</span></span><br><span class="line">    ),</span><br><span class="line">)</span><br><span class="line">trainer.train()</span><br></pre></td></tr></table></figure>
+
+<p>跑通之后的顺序建议是：<strong>先用 200 条数据把流程跑通（能训、能存、能加载、能对比），再想”怎么把效果做好”。</strong> 大多数人卡住的不是调参，是流程里某一步悄悄没生效。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>InstructGPT：<em>Training language models to follow instructions with human feedback</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2203.02155">arXiv:2203.02155</a></li>
+<li>LIMA：<em>Less Is More for Alignment</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2305.11206">arXiv:2305.11206</a></li>
+<li>Self-Instruct：<em>Aligning Language Models with Self-Generated Instructions</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2212.10560">arXiv:2212.10560</a></li>
+<li>LoRA：<em>Low-Rank Adaptation of Large Language Models</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2106.09685">arXiv:2106.09685</a></li>
+<li>QLoRA：<em>Efficient Finetuning of Quantized LLMs</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2305.14314">arXiv:2305.14314</a></li>
+<li>DPO：<em>Direct Preference Optimization</em>，<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2305.18290">arXiv:2305.18290</a></li>
+</ul>
+<h2 id="相关阅读"><a href="#相关阅读" class="headerlink" title="相关阅读"></a>相关阅读</h2><ul>
+<li><a href="/2026/11/09/LLM-Wiki/">LLM Wiki：不再每次去查，而是把知识编译成一座维基</a></li>
+<li><a href="/2026/11/11/Agent%E8%AE%B0%E5%BF%86/">Agent 的记忆怎么做：四份开源实现的拆解与取舍</a></li>
+<li><a href="/2026/11/18/Context-%E4%BB%8E%E4%BA%BA%E5%88%B0Agent/">Context：从人与人到 Agent 与 Agent</a></li>
+</ul>
+</article><div class="post-copyright"><div class="copyright-cc-box"><i class="anzhiyufont anzhiyu-icon-copyright"></i></div><div class="post-copyright__author_box"><a class="post-copyright__author_img" href="/" title="头像"><img class="post-copyright__author_img_back" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" title="头像" alt="头像"><img class="post-copyright__author_img_front" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" title="头像" alt="头像"></a><div class="post-copyright__author_name">Joie</div><div class="post-copyright__author_desc"></div></div><div class="post-copyright__post__info"><a class="post-copyright__original" title="该文章为原创文章，注意版权协议" href="https://benedicttom.github.io/2026/12/09/SFT/">原创</a><a class="post-copyright-title"><span onclick="rm.copyPageUrl('https://benedicttom.github.io/2026/12/09/SFT/')">SFT 入门：把模型的输出调成你要的样子</span></a></div><div class="post-tools" id="post-tools"><div class="post-tools-left"><div class="rewardLeftButton"></div><div class="shareRight"><div class="share-link mobile"><div class="share-qrcode"><div class="share-button" title="使用手机访问这篇文章"><i class="anzhiyufont anzhiyu-icon-qrcode"></i></div><div class="share-main"><div class="share-main-all"><div id="qrcode" title="https://benedicttom.github.io/2026/12/09/SFT/"></div><div class="reward-dec">使用手机访问这篇文章</div></div></div></div></div><div class="share-link weibo"><a class="share-button" target="_blank" href="https://service.weibo.com/share/share.php?title=SFT 入门：把模型的输出调成你要的样子&amp;url=https://benedicttom.github.io/2026/12/09/SFT/&amp;pic=/images/SFT/cover.png" rel="external nofollow noreferrer noopener"><i class="anzhiyufont anzhiyu-icon-weibo"></i></a></div><script>function copyCurrentPageUrl() {
+  var currentPageUrl = window.location.href;
+  var input = document.createElement("input");
+  input.setAttribute("value", currentPageUrl);
+  document.body.appendChild(input);
+  input.select();
+  input.setSelectionRange(0, 99999);
+  document.execCommand("copy");
+  document.body.removeChild(input);
+}</script><div class="share-link copyurl"><div class="share-button" id="post-share-url" title="复制链接" onclick="copyCurrentPageUrl()"><i class="anzhiyufont anzhiyu-icon-link"></i></div></div></div></div></div><div class="post-copyright__notice"><span class="post-copyright-info">All articles in this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless stating additionally.</span></div></div><div class="post-tools-right"><div class="tag_share"><div class="post-meta__box"><div class="post-meta__box__tag-list"><a class="post-meta__box__tags" href="/tags/LLM/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>LLM<span class="tagsPageCount">3</span></a><a class="post-meta__box__tags" href="/tags/%E8%AE%AD%E7%BB%83/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>训练<span class="tagsPageCount">1</span></a><a class="post-meta__box__tags" href="/tags/SFT/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>SFT<span class="tagsPageCount">1</span></a><a class="post-meta__box__tags" href="/tags/%E5%BE%AE%E8%B0%83/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>微调<span class="tagsPageCount">1</span></a><a class="post-meta__box__tags" href="/tags/LoRA/"><span class="tags-punctuation"> <i class="anzhiyufont anzhiyu-icon-tag"></i></span>LoRA<span class="tagsPageCount">1</span></a></div></div></div><div class="post_share"><div class="social-share" data-image="/images/SFT/cover.png" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.cbd.int/butterfly-extsrc@1.1.3/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"/><script src="https://cdn.cbd.int/butterfly-extsrc@1.1.3/sharejs/dist/js/social-share.min.js" defer="defer"></script></div></div><nav class="pagination-post" id="pagination"><div class="prev-post pull-full"><a href="/2026/12/08/PageIndex/"><img class="prev-cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/PageIndex/cover.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="pagination-info"><div class="label">Previous Post</div><div class="prev_info">PageIndex：不用向量库，让模型像人一样翻目录</div></div></a></div></nav><div class="relatedPosts"><div class="headline"><i class="anzhiyufont anzhiyu-icon-thumbs-up fa-fw" style="font-size: 1.5rem; margin-right: 4px"></i><span>Related Articles</span></div><div class="relatedPosts-list"><div><a href="/2026/11/09/LLM-Wiki/" title="LLM Wiki：不再每次去查，而是把知识编译成一座维基"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/LLM-Wiki/cover.png" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-11-09</div><div class="title">LLM Wiki：不再每次去查，而是把知识编译成一座维基</div></div></a></div><div><a href="/2026/11/05/Pi-ai/" title="pi-ai：43 个供应商，10 种协议，一套流"><img class="cover" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/Pi-ai/cover.jpg" alt="cover"><div class="content is-center"><div class="date"><i class="anzhiyufont anzhiyu-icon-calendar-days fa-fw"></i> 2026-11-05</div><div class="title">pi-ai：43 个供应商，10 种协议，一套流</div></div></a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="card-content"><div class="author-info__sayhi" id="author-info__sayhi" onclick="anzhiyu.changeSayHelloText()"></div><div class="author-info-avatar"><img class="avatar-img" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__description"><div style="line-height:1.38;margin:0.6rem 0;text-align:justify;color:rgba(255, 255, 255, 0.8);">这有关于<b style="color:#fff">产品、设计、开发</b>相关的问题和看法，还有<b style="color:#fff">文章翻译</b>和<b style="color:#fff">分享</b>。</div><div style="line-height:1.38;margin:0.6rem 0;text-align:justify;color:rgba(255, 255, 255, 0.8);">相信你可以在这里找到对你有用的<b style="color:#fff">知识</b>和<b style="color:#fff">教程</b>。</div></div><div class="author-info__bottom-group"><a class="author-info__bottom-group-left" href="/"><h1 class="author-info__name">Joie</h1><div class="author-info__desc"></div></a><div class="card-info-social-icons is-center"><a class="social-icon faa-parent animated-hover" href="https://github.com/BenedictTom" target="_blank" title="Github"><i class="anzhiyufont anzhiyu-icon-github"></i></a><a class="social-icon faa-parent animated-hover" href="https://space.bilibili.com/372204786" target="_blank" title="BiliBili"><i class="anzhiyufont anzhiyu-icon-bilibili"></i></a></div></div></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-bars"></i><span>Catalog</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#0-%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-number">1.</span> <span class="toc-text">0 先说结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%89%E4%B8%AA%E7%8E%B0%E5%9C%BA"><span class="toc-number">2.</span> <span class="toc-text">1 三个现场</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%AE%83%E5%9C%A8%E8%AE%AD%E7%BB%83%E6%B5%81%E6%B0%B4%E7%BA%BF%E9%87%8C%E7%9A%84%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.</span> <span class="toc-text">2 它在训练流水线里的位置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%AE%83%E5%9C%A8%E4%BC%98%E5%8C%96%E4%BB%80%E4%B9%88"><span class="toc-number">4.</span> <span class="toc-text">3 它在优化什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E6%95%B0%E6%8D%AE%EF%BC%9A%E5%85%AB%E6%88%90%E7%9A%84%E5%8A%9F%E5%A4%AB%E5%9C%A8%E8%BF%99"><span class="toc-number">5.</span> <span class="toc-text">4 数据：八成的功夫在这</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E6%95%B0%E6%8D%AE%E4%BB%8E%E5%93%AA%E6%9D%A5"><span class="toc-number">5.1.</span> <span class="toc-text">4.1 数据从哪来</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E8%A6%81%E5%A4%9A%E5%B0%91%E6%95%B0%E6%8D%AE"><span class="toc-number">5.2.</span> <span class="toc-text">4.2 要多少数据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E4%BB%80%E4%B9%88%E6%A0%B7%E7%9A%84%E6%95%B0%E6%8D%AE%E7%AE%97%E2%80%9D%E5%A5%BD%E2%80%9D"><span class="toc-number">5.3.</span> <span class="toc-text">4.3 什么样的数据算”好”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E9%85%8D%E6%AF%94%EF%BC%9A%E5%88%AB%E8%AE%A9%E4%BB%BB%E5%8A%A1%E6%95%B0%E6%8D%AE%E6%8A%8A%E6%A8%A1%E5%9E%8B%E6%B7%B9%E4%BA%86"><span class="toc-number">5.4.</span> <span class="toc-text">4.4 配比：别让任务数据把模型淹了</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E4%B8%80%E6%9D%A1%E6%A0%B7%E6%9C%AC%E6%98%AF%E6%80%8E%E4%B9%88%E6%9E%84%E9%80%A0%E7%9A%84"><span class="toc-number">6.</span> <span class="toc-text">5 一条样本是怎么构造的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-chat-template-%E5%BF%85%E9%A1%BB%E5%92%8C%E6%8E%A8%E7%90%86%E6%97%B6%E4%B8%80%E8%87%B4"><span class="toc-number">6.1.</span> <span class="toc-text">5.1 chat template 必须和推理时一致</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D%E6%80%8E%E4%B9%88%E5%88%87"><span class="toc-number">6.2.</span> <span class="toc-text">5.2 多轮对话怎么切</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-packing%EF%BC%9A%E7%9C%81%E6%97%B6%E9%97%B4%EF%BC%8C%E4%BD%86%E4%BC%9A%E4%B8%B2%E5%91%B3"><span class="toc-number">6.3.</span> <span class="toc-text">5.3 packing：省时间，但会串味</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AE%AD%E7%BB%83%E9%85%8D%E6%96%B9"><span class="toc-number">7.</span> <span class="toc-text">6 训练配方</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E5%85%A8%E5%8F%82%E8%BF%98%E6%98%AF-LoRA"><span class="toc-number">7.1.</span> <span class="toc-text">6.1 全参还是 LoRA</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E4%B8%80%E4%B8%AA%E8%83%BD%E7%9B%B4%E6%8E%A5%E7%94%A8%E7%9A%84%E8%B5%B7%E7%82%B9"><span class="toc-number">7.2.</span> <span class="toc-text">6.2 一个能直接用的起点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-4-%E7%AE%97%E4%B8%80%E4%B8%8B%E6%98%BE%E5%AD%98%EF%BC%9A%E4%BB%A5-7B-%E4%B8%BA%E4%BE%8B"><span class="toc-number">7.3.</span> <span class="toc-text">6.4 算一下显存：以 7B 为例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-5-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E8%AF%A5%E5%81%9C"><span class="toc-number">7.4.</span> <span class="toc-text">6.5 什么时候该停</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-3-%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD%E2%80%9D%E8%AE%AD%E5%B4%A9%E4%BA%86%E2%80%9D"><span class="toc-number">7.5.</span> <span class="toc-text">6.3 怎么判断”训崩了”</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%B8%80%E6%AC%A1%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B"><span class="toc-number">8.</span> <span class="toc-text">7 一次完整流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%AF%84%E6%B5%8B%EF%BC%9A%E6%80%8E%E4%B9%88%E7%9F%A5%E9%81%93%E8%87%AA%E5%B7%B1%E6%B2%A1%E9%AA%97%E8%87%AA%E5%B7%B1"><span class="toc-number">9.</span> <span class="toc-text">8 评测：怎么知道自己没骗自己</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%85%AB%E4%B8%AA%E5%9D%91"><span class="toc-number">10.</span> <span class="toc-text">9 八个坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%88%90%E6%9C%AC%E4%B8%8E%E8%A7%84%E6%A8%A1"><span class="toc-number">11.</span> <span class="toc-text">10 成本与规模</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E8%BE%B9%E7%95%8C%EF%BC%9A%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E4%B8%8D%E8%AF%A5%E7%94%A8-SFT"><span class="toc-number">12.</span> <span class="toc-text">11 边界：什么时候不该用 SFT</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E6%83%B3%E8%87%AA%E5%B7%B1%E8%B7%91%E4%B8%80%E9%81%8D%E7%9A%84%E8%AF%9D"><span class="toc-number">13.</span> <span class="toc-text">12 想自己跑一遍的话</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">14.</span> <span class="toc-text">参考资料</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%B8%E5%85%B3%E9%98%85%E8%AF%BB"><span class="toc-number">15.</span> <span class="toc-text">相关阅读</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="anzhiyufont anzhiyu-icon-history"></i><span>Recent Post</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/09/SFT/" title="SFT 入门：把模型的输出调成你要的样子"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/SFT/cover.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="SFT 入门：把模型的输出调成你要的样子"/></a><div class="content"><a class="title" href="/2026/12/09/SFT/" title="SFT 入门：把模型的输出调成你要的样子">SFT 入门：把模型的输出调成你要的样子</a><time datetime="2026-12-09T12:00:00.000Z" title="Created 2026-12-09 20:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/08/PageIndex/" title="PageIndex：不用向量库，让模型像人一样翻目录"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/PageIndex/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="PageIndex：不用向量库，让模型像人一样翻目录"/></a><div class="content"><a class="title" href="/2026/12/08/PageIndex/" title="PageIndex：不用向量库，让模型像人一样翻目录">PageIndex：不用向量库，让模型像人一样翻目录</a><time datetime="2026-12-08T12:00:00.000Z" title="Created 2026-12-08 20:00:00">2026-12-08</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/07/SAG2/" title="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/SAG2/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高"/></a><div class="content"><a class="title" href="/2026/12/07/SAG2/" title="SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高">SAG2：把向量和 LLM 从检索里拿掉，多跳召回反而更高</a><time datetime="2026-12-07T12:00:00.000Z" title="Created 2026-12-07 20:00:00">2026-12-07</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F%E9%AA%A8%E6%9E%B6%E5%A4%8D%E7%9B%98/" title="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底"/></a><div class="content"><a class="title" href="/2026/11/20/%E5%BC%B9%E5%B9%95%E7%B3%BB%E7%BB%9F%E9%AA%A8%E6%9E%B6%E5%A4%8D%E7%9B%98/" title="从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底">从零搭一套弹幕骨架：把&quot;扇出&quot;这件事想到底</a><time datetime="2026-11-20T14:00:00.000Z" title="Created 2026-11-20 22:00:00">2026-11-20</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/ClickHouse/" title="ClickHouse 入门：一个分析型数据库为什么长这样"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/ClickHouse%E5%85%A5%E9%97%A8/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="ClickHouse 入门：一个分析型数据库为什么长这样"/></a><div class="content"><a class="title" href="/2026/11/20/ClickHouse/" title="ClickHouse 入门：一个分析型数据库为什么长这样">ClickHouse 入门：一个分析型数据库为什么长这样</a><time datetime="2026-11-20T12:00:00.000Z" title="Created 2026-11-20 20:00:00">2026-11-20</time></div></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div id="workboard"><div id="runtimeTextTip"></div></div><p id="ghbdages"><a class="github-badge" target="_blank" href="https://hexo.io/" style="margin-inline:5px" data-title="博客框架为Hexo_v5.4.0" title="博客框架为Hexo_v5.4.0"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/badge-hexo.svg" alt="博客框架为Hexo_v5.4.0"/></a><a class="github-badge" target="_blank" href="https://blog.anheyu.com/" style="margin-inline:5px" data-title="本站使用AnZhiYu主题" title="本站使用AnZhiYu主题"><img src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/images/theme/badge-theme.svg" alt="本站使用AnZhiYu主题"/></a></p></div><div id="footer-bar"><div class="footer-bar-links"><div class="footer-bar-left"><div id="footer-bar-tips"><div class="copyright">&copy;2025 - 2026 By <a class="footer-bar-link" href="/" title="Joie" target="_blank">Joie</a></div></div><div id="footer-type-tips"></div><div class="js-pjax"><script>function subtitleType () {
+  fetch('https://v1.hitokoto.cn')
+    .then(response => response.json())
+    .then(data => {
+      if (true) {
+        const from = '出自 ' + data.from
+        const sub = []
+        sub.unshift(data.hitokoto, from)
+        window.typed = new Typed('#footer-type-tips', {
+          strings: sub,
+          startDelay: 300,
+          typeSpeed: 150,
+          loop: true,
+          backSpeed: 50,
+        })
+      } else {
+        document.getElementById('footer-type-tips').innerHTML = data.hitokoto
+      }
+    })
+}
+
+if (true) {
+  if (typeof Typed === 'function') {
+    subtitleType()
+  } else {
+    getScript('https://cdn.cbd.int/typed.js@2.1.0/dist/typed.umd.js').then(subtitleType)
+  }
+} else {
+  subtitleType()
+}
+</script></div></div><div class="footer-bar-right"><a class="footer-bar-link" target="_blank" rel="noopener" href="https://github.com/anzhiyu-c/hexo-theme-anzhiyu" title="主题">主题</a></div></div></div></footer></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="sidebar-site-data site-data is-center"><a href="/archives/" title="archive"><div class="headline">Articles</div><div class="length-num">128</div></a><a href="/tags/" title="tag"><div class="headline">Tags</div><div class="length-num">92</div></a><a href="/categories/" title="category"><div class="headline">Categories</div><div class="length-num">36</div></a></div><span class="sidebar-menu-item-title">Function</span><div class="sidebar-menu-item"><a class="darkmode_switchbutton menu-child" href="javascript:void(0);" title="Display Mode"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i><span>Display Mode</span></a></div><div class="back-menu-list-groups"><div class="back-menu-list-group"><div class="back-menu-list-title">个人主页</div><div class="back-menu-list"><a class="back-menu-item" href="https://benedicttom.github.io/home/" title="个人主页"><img class="back-menu-item-icon" src= "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.onerror=null,this.src=&quot;/img/404.jpg&quot;" data-lazy-src="/img/favicon.ico" alt="个人主页"/><span class="back-menu-item-text">个人主页</span></a></div></div></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 文章</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/archives/"><i class="anzhiyufont anzhiyu-icon-box-archive faa-tada" style="font-size: 0.9em;"></i><span> 隧道</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/categories/"><i class="anzhiyufont anzhiyu-icon-shapes faa-tada" style="font-size: 0.9em;"></i><span> 分类</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags faa-tada" style="font-size: 0.9em;"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 友链</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/link/"><i class="anzhiyufont anzhiyu-icon-link faa-tada" style="font-size: 0.9em;"></i><span> 友人帐</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/comments/"><i class="anzhiyufont anzhiyu-icon-envelope faa-tada" style="font-size: 0.9em;"></i><span> 留言板</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 我的</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/music/"><i class="anzhiyufont anzhiyu-icon-music faa-tada" style="font-size: 0.9em;"></i><span> 音乐馆</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/album/"><i class="anzhiyufont anzhiyu-icon-images faa-tada" style="font-size: 0.9em;"></i><span> 相册集</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="javascript:void(0);"><span> 关于</span></a><ul class="menus_item_child"><li><a class="site-page child faa-parent animated-hover" href="/about/"><i class="anzhiyufont anzhiyu-icon-paper-plane faa-tada" style="font-size: 0.9em;"></i><span> 关于本人</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/essay/"><i class="anzhiyufont anzhiyu-icon-lightbulb faa-tada" style="font-size: 0.9em;"></i><span> 闲言碎语</span></a></li><li><a class="site-page child faa-parent animated-hover" href="javascript:toRandomPost()"><i class="anzhiyufont anzhiyu-icon-shoe-prints1 faa-tada" style="font-size: 0.9em;"></i><span> 随便逛逛</span></a></li><li><a class="site-page child faa-parent animated-hover" href="/equipment/"><i class="anzhiyufont anzhiyu-icon-dice-d20 faa-tada" style="font-size: 0.9em;"></i><span> 我的装备</span></a></li></ul></div></div><span class="sidebar-menu-item-title">标签</span><div class="card-tags"><div class="item-headline"></div><div class="card-tag-cloud"><a href="/tags/A2A/" style="font-size: 0.88rem;">A2A<sup>1</sup></a><a href="/tags/AI/" style="font-size: 0.88rem;">AI<sup>3</sup></a><a href="/tags/Agent/" style="font-size: 0.88rem;">Agent<sup>26</sup></a><a href="/tags/CI-CD/" style="font-size: 0.88rem;">CI/CD<sup>1</sup></a><a href="/tags/ClickHouse/" style="font-size: 0.88rem;">ClickHouse<sup>1</sup></a><a href="/tags/Context/" style="font-size: 0.88rem;">Context<sup>4</sup></a><a href="/tags/DSH/" style="font-size: 0.88rem;">DSH<sup>5</sup></a><a href="/tags/DeepSeek/" style="font-size: 0.88rem;">DeepSeek<sup>4</sup></a><a href="/tags/ElasticSearch/" style="font-size: 0.88rem;">ElasticSearch<sup>3</sup></a><a href="/tags/Java/" style="font-size: 0.88rem;">Java<sup>10</sup></a><a href="/tags/K8S/" style="font-size: 0.88rem;">K8S<sup>2</sup></a><a href="/tags/Karpathy/" style="font-size: 0.88rem;">Karpathy<sup>1</sup></a><a href="/tags/LLM/" style="font-size: 0.88rem;">LLM<sup>3</sup></a><a href="/tags/MCP/" style="font-size: 0.88rem;">MCP<sup>3</sup></a><a href="/tags/Memory/" style="font-size: 0.88rem;">Memory<sup>2</sup></a><a href="/tags/MongoDB/" style="font-size: 0.88rem;">MongoDB<sup>1</sup></a><a href="/tags/Mysql/" style="font-size: 0.88rem;">Mysql<sup>2</sup></a><a href="/tags/OLAP/" style="font-size: 0.88rem;">OLAP<sup>1</sup></a><a href="/tags/PageIndex/" style="font-size: 0.88rem;">PageIndex<sup>1</sup></a><a href="/tags/Pi/" style="font-size: 0.88rem;">Pi<sup>11</sup></a><a href="/tags/Protocol/" style="font-size: 0.88rem;">Protocol<sup>2</sup></a><a href="/tags/RAG/" style="font-size: 0.88rem;">RAG<sup>3</sup></a><a href="/tags/Sandbox/" style="font-size: 0.88rem;">Sandbox<sup>2</sup></a><a href="/tags/Spring-Cloud/" style="font-size: 0.88rem;">Spring Cloud<sup>5</sup></a><a href="/tags/agent-loop/" style="font-size: 0.88rem;">agent-loop<sup>1</sup></a><a href="/tags/sandbox/" style="font-size: 0.88rem;">sandbox<sup>1</sup></a><a href="/tags/%E4%B8%8A%E4%B8%8B%E6%96%87%E5%B7%A5%E7%A8%8B/" style="font-size: 0.88rem;">上下文工程<sup>1</sup></a><a href="/tags/%E5%85%AB%E8%82%A1/" style="font-size: 0.88rem;">八股<sup>1</sup></a><a href="/tags/%E5%88%97%E5%BC%8F%E5%AD%98%E5%82%A8/" style="font-size: 0.88rem;">列式存储<sup>1</sup></a><a href="/tags/%E5%8D%8F%E4%BD%9C/" style="font-size: 0.88rem;">协作<sup>1</sup></a><a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93/" style="font-size: 0.88rem;">数据库<sup>1</sup></a><a href="/tags/%E6%A0%91/" style="font-size: 0.88rem;">树<sup>1</sup></a><a href="/tags/%E6%A3%80%E7%B4%A2/" style="font-size: 0.88rem;">检索<sup>2</sup></a><a href="/tags/%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97/" style="font-size: 0.88rem;">消息队列<sup>4</sup></a><a href="/tags/%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90/" style="font-size: 0.88rem;">源码解析<sup>4</sup></a><a href="/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/" style="font-size: 0.88rem;">知识库<sup>4</sup></a><a href="/tags/%E7%BC%93%E5%AD%98/" style="font-size: 0.88rem;">缓存<sup>3</sup></a><a href="/tags/%E8%AE%B0%E5%BF%86/" style="font-size: 0.88rem;">记忆<sup>2</sup></a><a href="/tags/%E8%BF%90%E7%BB%B4/" style="font-size: 0.88rem;">运维<sup>1</sup></a><a href="/tags/%E9%95%BF%E6%96%87%E6%A1%A3/" style="font-size: 0.88rem;">长文档<sup>1</sup></a></div></div><hr/></div></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Read Mode"><i class="anzhiyufont anzhiyu-icon-book-open"></i></button><button id="translateLink" type="button" title="Switch Between Traditional Chinese And Simplified Chinese">繁</button><button id="darkmode" type="button" title="Switch Between Light And Dark Mode"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i></button><button id="hide-aside-btn" type="button" title="Toggle between single-column and double-column"><i class="anzhiyufont anzhiyu-icon-arrows-left-right"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Setting"><i class="anzhiyufont anzhiyu-icon-gear"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table Of Contents"><i class="anzhiyufont anzhiyu-icon-list-ul"></i></button><button id="go-up" type="button" title="Back To Top"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i></button></div></div><div id="nav-music"><a id="nav-music-hoverTips" onclick="anzhiyu.musicToggle()" accesskey="m">播放音乐</a><div id="console-music-bg"></div><meting-js id="8152976493" server="netease" type="playlist" mutex="true" preload="none" theme="var(--anzhiyu-main)" data-lrctype="0" order="random" volume="0.7"></meting-js></div><div id="rightMenu"><div class="rightMenu-group rightMenu-small"><div class="rightMenu-item" id="menu-backward"><i class="anzhiyufont anzhiyu-icon-arrow-left"></i></div><div class="rightMenu-item" id="menu-forward"><i class="anzhiyufont anzhiyu-icon-arrow-right"></i></div><div class="rightMenu-item" id="menu-refresh"><i class="anzhiyufont anzhiyu-icon-arrow-rotate-right" style="font-size: 1rem;"></i></div><div class="rightMenu-item" id="menu-top"><i class="anzhiyufont anzhiyu-icon-arrow-up"></i></div></div><div class="rightMenu-group rightMenu-line rightMenuPlugin"><div class="rightMenu-item" id="menu-copytext"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制选中文本</span></div><div class="rightMenu-item" id="menu-pastetext"><i class="anzhiyufont anzhiyu-icon-paste"></i><span>粘贴文本</span></div><a class="rightMenu-item" id="menu-commenttext"><i class="anzhiyufont anzhiyu-icon-comment-medical"></i><span>引用到评论</span></a><div class="rightMenu-item" id="menu-newwindow"><i class="anzhiyufont anzhiyu-icon-window-restore"></i><span>新窗口打开</span></div><div class="rightMenu-item" id="menu-copylink"><i class="anzhiyufont anzhiyu-icon-link"></i><span>复制链接地址</span></div><div class="rightMenu-item" id="menu-copyimg"><i class="anzhiyufont anzhiyu-icon-images"></i><span>复制此图片</span></div><div class="rightMenu-item" id="menu-downloadimg"><i class="anzhiyufont anzhiyu-icon-download"></i><span>下载此图片</span></div><div class="rightMenu-item" id="menu-newwindowimg"><i class="anzhiyufont anzhiyu-icon-window-restore"></i><span>新窗口打开图片</span></div><div class="rightMenu-item" id="menu-search"><i class="anzhiyufont anzhiyu-icon-magnifying-glass"></i><span>站内搜索</span></div><div class="rightMenu-item" id="menu-searchBaidu"><i class="anzhiyufont anzhiyu-icon-magnifying-glass"></i><span>百度搜索</span></div><div class="rightMenu-item" id="menu-music-toggle"><i class="anzhiyufont anzhiyu-icon-play"></i><span>播放音乐</span></div><div class="rightMenu-item" id="menu-music-back"><i class="anzhiyufont anzhiyu-icon-backward"></i><span>切换到上一首</span></div><div class="rightMenu-item" id="menu-music-forward"><i class="anzhiyufont anzhiyu-icon-forward"></i><span>切换到下一首</span></div><div class="rightMenu-item" id="menu-music-playlist" onclick="window.open(&quot;https://y.qq.com/n/ryqq/playlist/8802438608&quot;, &quot;_blank&quot;);" style="display: none;"><i class="anzhiyufont anzhiyu-icon-radio"></i><span>查看所有歌曲</span></div><div class="rightMenu-item" id="menu-music-copyMusicName"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制歌名</span></div></div><div class="rightMenu-group rightMenu-line rightMenuOther"><a class="rightMenu-item menu-link" id="menu-randomPost"><i class="anzhiyufont anzhiyu-icon-shuffle"></i><span>随便逛逛</span></a><a class="rightMenu-item menu-link" href="/categories/"><i class="anzhiyufont anzhiyu-icon-cube"></i><span>博客分类</span></a><a class="rightMenu-item menu-link" href="/tags/"><i class="anzhiyufont anzhiyu-icon-tags"></i><span>文章标签</span></a></div><div class="rightMenu-group rightMenu-line rightMenuOther"><a class="rightMenu-item" id="menu-copy" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-copy"></i><span>复制地址</span></a><a class="rightMenu-item" id="menu-commentBarrage" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-message"></i><span class="menu-commentBarrage-text">关闭热评</span></a><a class="rightMenu-item" id="menu-darkmode" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-circle-half-stroke"></i><span class="menu-darkmode-text">深色模式</span></a><a class="rightMenu-item" id="menu-translate" href="javascript:void(0);"><i class="anzhiyufont anzhiyu-icon-language"></i><span>轉為繁體</span></a></div></div><div id="rightmenu-mask"></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="/js/tw_cn.js"></script><script src="https://cdn.cbd.int/@fancyapps/ui@5.0.28/dist/fancybox/fancybox.umd.js"></script><script src="https://cdn.cbd.int/instant.page@5.2.0/instantpage.js" type="module"></script><script src="https://cdn.cbd.int/vanilla-lazyload@17.8.5/dist/lazyload.iife.min.js"></script><script src="https://cdn.cbd.int/node-snackbar@0.1.16/dist/snackbar.min.js"></script><canvas id="universe"></canvas><script async src="https://npm.elemecdn.com/anzhiyu-theme-static@1.0.0/dark/dark.js"></script><script>// 消除控制台打印
+var HoldLog = console.log;
+console.log = function () {};
+let now1 = new Date();
+queueMicrotask(() => {
+  const Log = function () {
+    HoldLog.apply(console, arguments);
+  }; //在恢复前输出日志
+  const grt = new Date("04/01/2025 00:00:00"); //此处修改你的建站时间或者网站上线时间
+  now1.setTime(now1.getTime() + 250);
+  const days = (now1 - grt) / 1000 / 60 / 60 / 24;
+  const dnum = Math.floor(days);
+  const ascll = [
+    `欢迎使用安知鱼!`,
+    `生活明朗, 万物可爱`,
+    `
+        
+       █████╗ ███╗   ██╗███████╗██╗  ██╗██╗██╗   ██╗██╗   ██╗
+      ██╔══██╗████╗  ██║╚══███╔╝██║  ██║██║╚██╗ ██╔╝██║   ██║
+      ███████║██╔██╗ ██║  ███╔╝ ███████║██║ ╚████╔╝ ██║   ██║
+      ██╔══██║██║╚██╗██║ ███╔╝  ██╔══██║██║  ╚██╔╝  ██║   ██║
+      ██║  ██║██║ ╚████║███████╗██║  ██║██║   ██║   ╚██████╔╝
+      ╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝    ╚═════╝
+        
+        `,
+    "已上线",
+    dnum,
+    "天",
+    "©2025 By 安知鱼 V1.6.14",
+  ];
+  const ascll2 = [`NCC2-036`, `调用前置摄像头拍照成功，识别为【小笨蛋】.`, `Photo captured: `, `🤪`];
+
+  setTimeout(
+    Log.bind(
+      console,
+      `\n%c${ascll[0]} %c ${ascll[1]} %c ${ascll[2]} %c${ascll[3]}%c ${ascll[4]}%c ${ascll[5]}\n\n%c ${ascll[6]}\n`,
+      "color:#425AEF",
+      "",
+      "color:#425AEF",
+      "color:#425AEF",
+      "",
+      "color:#425AEF",
+      ""
+    )
+  );
+  setTimeout(
+    Log.bind(
+      console,
+      `%c ${ascll2[0]} %c ${ascll2[1]} %c \n${ascll2[2]} %c\n${ascll2[3]}\n`,
+      "color:white; background-color:#4fd953",
+      "",
+      "",
+      'background:url("/images/theme/tinggge.gif") no-repeat;font-size:450%'
+    )
+  );
+
+  setTimeout(Log.bind(console, "%c WELCOME %c 你好，小笨蛋.", "color:white; background-color:#4f90d9", ""));
+
+  setTimeout(
+    console.warn.bind(
+      console,
+      "%c ⚡ Powered by 安知鱼 %c 你正在访问 Joie 的博客.",
+      "color:white; background-color:#f0ad4e",
+      ""
+    )
+  );
+
+  setTimeout(Log.bind(console, "%c W23-12 %c 你已打开控制台.", "color:white; background-color:#4f90d9", ""));
+
+  setTimeout(
+    console.warn.bind(console, "%c S013-782 %c 你现在正处于监控中.", "color:white; background-color:#d9534f", "")
+  );
+});</script><script async src="/anzhiyu/random.js"></script><script async="async">(function () {
+  var grt = new Date("04/01/2025 00:00:00"); //设置网站上线时间
+  var now = new Date();
+  var dnum;
+  var hnum;
+  var mnum;
+  var snum;
+  var nowHour;
+
+  // 计算并更新天数、小时数、分钟数和秒数
+  function updateTime() {
+    now = new Date(); // 更新 now 的值
+    nowHour = now.getHours(); // 更新 nowHour 的值
+    var days = (now - grt) / 1000 / 60 / 60 / 24;
+    dnum = Math.floor(days);
+    var hours = (now - grt) / 1000 / 60 / 60 - 24 * dnum;
+    hnum = Math.floor(hours);
+    if (String(hnum).length == 1) {
+      hnum = "0" + hnum;
+    }
+    var minutes = (now - grt) / 1000 / 60 - 24 * 60 * dnum - 60 * hnum;
+    mnum = Math.floor(minutes);
+    if (String(mnum).length == 1) {
+      mnum = "0" + mnum;
+    }
+    var seconds = (now - grt) / 1000 - 24 * 60 * 60 * dnum - 60 * 60 * hnum - 60 * mnum;
+    snum = Math.round(seconds);
+    if (String(snum).length == 1) {
+      snum = "0" + snum;
+    }
+  }
+
+  // 更新网页中显示的网站运行时间
+  function updateHtml() {
+    const footer = document.getElementById("footer");
+    if (!footer) return
+    let currentTimeHtml = "";
+    if (nowHour < 18 && nowHour >= 9) {
+      // 如果是上班时间，默认就是"安知鱼-上班摸鱼中.svg"图片，不需要更改
+      currentTimeHtml = `本站居然运行了 ${dnum} 天<span id='runtime'> ${hnum} 小时 ${mnum} 分 ${snum} 秒 </span><i class='anzhiyufont anzhiyu-icon-heartbeat' style='color:red'></i>`;
+    } else {
+      // 如果是下班时间，插入"安知鱼-下班啦.svg"图片
+      let img = document.querySelector("#workboard .workSituationImg");
+      if (img != null) {
+        img.src = "";
+        img.title = "";
+        img.alt = "";
+      }
+
+      currentTimeHtml = `本站居然运行了 ${dnum} 天<span id='runtime'> ${hnum} 小时 ${mnum} 分 ${snum} 秒 </span><i class='anzhiyufont anzhiyu-icon-heartbeat' style='color:red'></i>`;
+    }
+
+    if (document.getElementById("runtimeTextTip")) {
+      document.getElementById("runtimeTextTip").innerHTML = currentTimeHtml;
+    }
+  }
+
+  setInterval(() => {
+    updateTime();
+    updateHtml();
+  }, 1000);
+})();</script><div class="js-pjax"><script>(() => {
+  const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+  if ($mermaid.length === 0) return
+  const runMermaid = () => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    Array.from($mermaid).forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = '%%{init:{ \'theme\':\'' + theme + '\'}}%%\n'
+      const mermaidID = 'mermaid-' + index
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+
+      const renderV10 = () => {
+        renderFn.then(({svg}) => {
+          mermaidSrc.insertAdjacentHTML('afterend', svg)
+        })
+      }
+
+      const renderV9 = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      typeof renderFn === 'string' ? renderV9(renderFn) : renderV10()
+    })
+  }
+
+  const loadMermaid = () => {
+    window.loadMermaid ? runMermaid() : getScript('https://cdn.cbd.int/mermaid@10.2.4/dist/mermaid.min.js').then(runMermaid)
+  }
+
+  anzhiyu.addGlobalFn('themeChange', runMermaid, 'mermaid')
+
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script><input type="hidden" name="page-type" id="page-type" value="post"></div><script>var visitorMail = "";
+</script><script async data-pjax src="https://cdn.cbd.int/anzhiyu-theme-static@1.0.0/waterfall/waterfall.js"></script><script src="https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/qrcodejs/1.0.0/qrcode.min.js"></script><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.1.9/icon/ali_iconfont_css.css"><link rel="stylesheet" href="https://cdn.cbd.int/anzhiyu-theme-static@1.0.0/aplayer/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.cbd.int/anzhiyu-blog-static@1.0.1/js/APlayer.min.js"></script><script src="https://cdn.cbd.int/hexo-anzhiyu-music@1.0.1/assets/js/Meting2.min.js"></script><script src="https://cdn.cbd.int/pjax@0.2.8/pjax.min.js"></script><script>let pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+var pjax = new Pjax({
+  elements: 'a:not([target="_blank"])',
+  selectors: pjaxSelectors,
+  cacheBust: false,
+  analytics: false,
+  scrollRestoration: false
+})
+
+document.addEventListener('pjax:send', function () {
+  // removeEventListener scroll 
+  anzhiyu.removeGlobalFnEvent('pjax')
+  anzhiyu.removeGlobalFnEvent('themeChange')
+
+  document.getElementById('rightside').classList.remove('rightside-show')
+  
+  if (window.aplayers) {
+    for (let i = 0; i < window.aplayers.length; i++) {
+      if (!window.aplayers[i].options.fixed) {
+        window.aplayers[i].destroy()
+      }
+    }
+  }
+
+  typeof typed === 'object' && typed.destroy()
+
+  //reset readmode
+  const $bodyClassList = document.body.classList
+  $bodyClassList.contains('read-mode') && $bodyClassList.remove('read-mode')
+})
+
+document.addEventListener('pjax:complete', function () {
+  window.refreshFn()
+
+  document.querySelectorAll('script[data-pjax]').forEach(item => {
+    const newScript = document.createElement('script')
+    const content = item.text || item.textContent || item.innerHTML || ""
+    Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+    newScript.appendChild(document.createTextNode(content))
+    item.parentNode.replaceChild(newScript, item)
+  })
+
+  GLOBAL_CONFIG.islazyload && window.lazyLoadInstance.update()
+
+  typeof panguInit === 'function' && panguInit()
+
+  // google analytics
+  typeof gtag === 'function' && gtag('config', '', {'page_path': window.location.pathname});
+
+  // baidu analytics
+  typeof _hmt === 'object' && _hmt.push(['_trackPageview',window.location.pathname]);
+
+  typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
+
+  // prismjs
+  typeof Prism === 'object' && Prism.highlightAll()
+})
+
+document.addEventListener('pjax:error', e => {
+  if (e.request.status === 404) {
+    pjax.loadUrl('/404.html')
+  }
+})</script><script charset="UTF-8" src="https://cdn.cbd.int/anzhiyu-theme-static@1.1.5/accesskey/accesskey.js"></script></div><div id="popup-window"><div class="popup-window-title">通知</div><div class="popup-window-divider"></div><div class="popup-window-content"><div class="popup-tip">你好呀</div><div class="popup-link"><i class="anzhiyufont anzhiyu-icon-arrow-circle-right"></i></div></div></div></body></html>
